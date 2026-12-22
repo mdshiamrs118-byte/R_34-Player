@@ -58,14 +58,19 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
+        // A tapped tag or category opens this screen with a search already filled in
+        val startQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
+        query = startQuery
+        search.setText(startQuery)
+
         // Back leaves the search results before it leaves the app
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (query.isEmpty()) {
+                if (query == startQuery) {
                     finish()
                 } else {
-                    query = ""
-                    search.text.clear()
+                    query = startQuery
+                    search.setText(startQuery)
                     adapter.submitList(emptyList())
                     loadVideos()
                 }
@@ -90,6 +95,10 @@ class MainActivity : AppCompatActivity() {
             }
             refresh.isRefreshing = false
         }
+    }
+
+    companion object {
+        const val EXTRA_QUERY = "query"
     }
 
     private fun showMessage(text: String) {

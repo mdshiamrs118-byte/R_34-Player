@@ -1,7 +1,7 @@
 package com.example.rule34video.data
 
 import com.example.rule34video.util.HtmlParser
-import com.example.rule34video.util.StreamParser
+import com.example.rule34video.util.PageParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -19,8 +19,10 @@ class VideoRepository {
         return HtmlParser.parseVideoList(download(url.toString()))
     }
 
-    suspend fun fetchStreams(pageUrl: String): List<Stream> =
-        StreamParser.parse(download(pageUrl))
+    suspend fun fetchPage(pageUrl: String): VideoPage {
+        val html = download(pageUrl)
+        return withContext(Dispatchers.Default) { PageParser.parse(html, pageUrl) }
+    }
 
     private suspend fun download(url: String): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()

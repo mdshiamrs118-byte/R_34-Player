@@ -1,0 +1,30 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="8dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvStats" android:textColor="#AAAAAA" android:textSize="13sp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnQuality" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="⚙\nQuality" android:textColor="#FFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnDownload" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="⬇\nDownload" android:textColor="#FFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnShare" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="↗\nShare" android:textColor="#FFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnBrowser" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="🌐\nBrowser" android:textColor="#FFFFFF" android:textSize="12sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/aboutSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="About" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvAbout" android:layout_marginTop="6dp" android:textColor="#DDDDDD" android:textSize="14sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/uploaderSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Uploaded by" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvUploader" android:layout_marginTop="6dp" android:textColor="#DDDDDD" android:textSize="14sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/artistSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Artist" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgArtists" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/categorySection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Categories" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgCategories" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/tagSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Tags" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgTags" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+</LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvRelated" android:layout_marginTop="16dp" android:text="Related videos" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+</LinearLayout>
