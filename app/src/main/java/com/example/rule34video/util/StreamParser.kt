@@ -10,6 +10,7 @@ object StreamParser {
     fun parse(html: String): List<Stream> {
         val downloads = Jsoup.parse(html, Http.SITE)
             .select("a[href*=download=true]")
+            .toList()
             .filter { it.text().contains("MP4", ignoreCase = true) }
             .map { Stream(quality(it.text()), it.absUrl("href")) }
 
