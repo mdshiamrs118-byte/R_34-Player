@@ -11,8 +11,26 @@ android {
         applicationId = "com.example.rule34video"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // GitHub's run number rises with every new build
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        versionCode = 100 + build
+        versionName = "1.2.$build"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("release.p12")
+            storeType = "PKCS12"
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "r34"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {
@@ -30,6 +48,8 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
     // Network + HTML parsing
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

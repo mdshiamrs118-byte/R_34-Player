@@ -5,6 +5,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import com.example.rule34video.R
 import com.example.rule34video.data.VideoItem
 
@@ -21,7 +23,9 @@ class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         views.text = item.views
 
         Glide.with(itemView.context)
-            .load(item.thumbnail)
+            .load(item.thumbnail.takeIf { it.isNotEmpty() }?.let {
+                GlideUrl(it, LazyHeaders.Builder().addHeader("Referer", "https://rule34video.com/").build())
+            })
             .placeholder(android.R.color.darker_gray)
             .into(thumbnail)
     }
