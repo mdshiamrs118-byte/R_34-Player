@@ -8,6 +8,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
 import com.example.rule34video.R
+import com.example.rule34video.data.Http
 import com.example.rule34video.data.VideoItem
 
 class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -22,12 +23,31 @@ class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         duration.text = item.duration
         views.text = item.views
 
-        Glide.with(itemView.context)
-            .load(item.thumbnail.takeIf { it.isNotEmpty() }?.let {
-                GlideUrl(it, LazyHeaders.Builder().addHeader("Referer", "https://rule34video.com/").build())
-            })
-            .placeholder(android.R.color.darker_gray)
+        // The poster address follows from the video ID; the list page's image is the backup
+        val glide = Glide.with(itemView.context)
+        val backup = glide.load(image(item.thumbnail))
             .error(android.R.color.darker_gray)
+
+        glide.load(image(posterUrl(item.url)))
+            .placeholder(android.R.color.darker_gray)
+            .error(backup)
             .into(thumbnail)
     }
+
+    private fun posterUrl(pageUrl: String): String {
+        val id = Regex("""/videos?/(\d+)""").find(pageUrl)?.groupValues?.get(1)?.toLongOrNull()
+            ?: return ""
+        val folder = id / 1000 * 1000
+        return "${Http.SITE}contents/videos_screenshots/$folder/$id/preview.jpg"
+    }
+
+    private fun image(url: String): GlideUrl? =
+        if (url.isEmpty()) null
+        else GlideUrl(
+            url,
+            LazyHeaders.Builder()
+                .addHeader("Referer", Http.SITE)
+                .addHeader("User-Agent", Http.USER_AGENT)
+                .build()
+        )
 }
