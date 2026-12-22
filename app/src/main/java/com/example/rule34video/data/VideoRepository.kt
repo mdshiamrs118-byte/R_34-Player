@@ -1,39 +1,36 @@
 package com.example.rule34video.data
 
 import com.example.rule34video.util.HtmlParser
+import com.example.rule34video.util.StreamParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 class VideoRepository {
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .build()
+    suspend fun fetchHomeVideos(): List<VideoItem> =
+        HtmlParser.parseVideoList(download("${Http.SITE}?sort_by=post_date"))
 
-    suspend fun fetchHomeVideos(page: Int = 1): List<VideoItem> = withContext(Dispatchers.IO) {
-        val url = if (page == 1) {
-            "https://rule34video.com/?sort_by=post_date"
-        } else {
-            "https://rule34video.com/?sort_by=post_date&page=$page"
-        }
+    suspend fun search(query: String): List<VideoItem> {
+        val url = "${Http.SITE}search/".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .build()
+        return HtmlParser.parseVideoList(download(url.toString()))
+    }
 
+    suspend fun fetchStreams(pageUrl: String): List<Stream> =
+        StreamParser.parse(download(pageUrl))
+
+    private suspend fun download(url: String): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-            .header("Referer", "https://rule34video.com/")
+            .header("User-Agent", Http.USER_AGENT)
+            .header("Referer", Http.SITE)
             .build()
-
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw RuntimeException("HTTP ${response.code}")
-            }
-            val html = response.body?.string() ?: ""
-            HtmlParser.parseVideoList(html)
+        Http.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}")
+            response.body?.string().orEmpty()
         }
     }
 }

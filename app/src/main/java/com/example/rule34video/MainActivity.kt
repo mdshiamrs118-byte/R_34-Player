@@ -3,6 +3,10 @@ package com.example.rule34video
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import androidx.activity.OnBackPressedCallback
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -12,6 +16,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.rule34video.data.VideoRepository
 import com.example.rule34video.ui.VideoAdapter
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -20,6 +25,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: VideoAdapter
     private lateinit var refresh: SwipeRefreshLayout
     private lateinit var message: TextView
+    private var query = ""
+    private var job: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,24 +47,48 @@ class MainActivity : AppCompatActivity() {
 
         refresh.setColorSchemeResources(R.color.accent)
         refresh.setOnRefreshListener { loadVideos() }
+        val search = findViewById<EditText>(R.id.searchInput)
+        search.setOnEditorActionListener { view, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
+            query = view.text.toString().trim()
+            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(view.windowToken, 0)
+            adapter.submitList(emptyList())
+            loadVideos()
+            true
+        }
+
+        // Back leaves the search results before it leaves the app
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (query.isEmpty()) {
+                    finish()
+                } else {
+                    query = ""
+                    search.text.clear()
+                    adapter.submitList(emptyList())
+                    loadVideos()
+                }
+            }
+        })
         loadVideos()
     }
 
     private fun loadVideos() {
+        job?.cancel()
         refresh.isRefreshing = true
         message.visibility = View.GONE
-        lifecycleScope.launch {
+        job = lifecycleScope.launch {
             try {
-                val videos = repository.fetchHomeVideos(1)
+                val videos = if (query.isEmpty()) repository.fetchHomeVideos() else repository.search(query)
                 adapter.submitList(videos)
                 if (videos.isEmpty()) showMessage("No videos found. Pull down to retry.")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 showMessage("Load failed: ${e.message}\nPull down to retry.")
-            } finally {
-                refresh.isRefreshing = false
             }
+            refresh.isRefreshing = false
         }
     }
 

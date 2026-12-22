@@ -15,16 +15,19 @@ object HtmlParser {
 
         // From recording: #custom_list_videos_most_recent_videos_items > .item.thumb[data-video-card-id]
         // Ads have no data-video-card-id, so they are skipped automatically
+        // Search pages use a different container, so fall back to any video card
         val cards = doc.select("#custom_list_videos_most_recent_videos_items > .item.thumb[data-video-card-id]")
+            .ifEmpty { doc.select(".item.thumb") }
 
         for (card in cards) {
             val id = card.attr("data-video-card-id")
             val link = card.selectFirst("a.th") ?: continue
             val href = link.absUrl("href")
+            if (!href.contains("/video")) continue
             val title = card.selectFirst(".thumb_title")?.text() ?: ""
             // Lazy-loaded images keep the real address in a data-* attribute
             val image = card.selectFirst("img.thumb")
-            val thumb = listOf("data-original", "data-src", "src")
+            val thumb = listOf("data-original", "data-src", "data-webp", "src")
                 .map { image?.absUrl(it).orEmpty() }
                 .firstOrNull { it.startsWith("http") }
                 .orEmpty()
@@ -53,6 +56,6 @@ object HtmlParser {
                 )
             )
         }
-        return items
+        return items.distinctBy { it.url }
     }
 }

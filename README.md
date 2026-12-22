@@ -7,8 +7,8 @@ An unofficial Android app for browsing and watching videos from rule34video.com.
 ## Features
 - Dark grid of the latest videos with thumbnails, duration and views
 - Pull down to refresh
-- In-app player with fullscreen
-- Blocks page redirects to other sites
+- Search
+- Native fullscreen player with quality selection
 
 ## Build
 GitHub Actions builds the APK. Open **Actions**, pick the latest run and download **R34-Player**. The APK is signed with the key in `app/build.gradle.kts`. Each new run gets a higher version number. Requires Android 7.0 or newer.

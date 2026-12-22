@@ -27,6 +27,7 @@ class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
                 GlideUrl(it, LazyHeaders.Builder().addHeader("Referer", "https://rule34video.com/").build())
             })
             .placeholder(android.R.color.darker_gray)
+            .error(android.R.color.darker_gray)
             .into(thumbnail)
     }
 }

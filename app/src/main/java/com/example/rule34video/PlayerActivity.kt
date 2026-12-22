@@ -1,109 +1,121 @@
 package com.example.rule34video
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.FrameLayout
 import android.widget.ProgressBar
-import androidx.activity.OnBackPressedCallback
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
+import com.example.rule34video.data.Http
+import com.example.rule34video.data.Stream
+import com.example.rule34video.data.VideoRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 class PlayerActivity : AppCompatActivity() {
 
-    private lateinit var webView: WebView
-    private var fullView: View? = null
-    private var fullCallback: WebChromeClient.CustomViewCallback? = null
+    private var player: ExoPlayer? = null
+    private var streams = emptyList<Stream>()
+    private var current = 0
+    private lateinit var progress: ProgressBar
+    private lateinit var message: TextView
+    private lateinit var qualityButton: TextView
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_player)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        webView = findViewById(R.id.webView)
-        val progress = findViewById<ProgressBar>(R.id.progress)
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-
-        webView.webViewClient = object : WebViewClient() {
-            // Stops ads from redirecting the whole page to another site
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
-                request.isForMainFrame && !isSiteHost(request.url.host)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
 
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView, value: Int) {
-                progress.progress = value
-                progress.visibility = if (value < 100) View.VISIBLE else View.GONE
+        progress = findViewById(R.id.progress)
+        message = findViewById(R.id.tvMessage)
+        qualityButton = findViewById(R.id.tvQuality)
+
+        val pageUrl = intent.getStringExtra(EXTRA_URL) ?: return finish()
+
+        val source = OkHttpDataSource.Factory(Http.client)
+            .setUserAgent(Http.USER_AGENT)
+            .setDefaultRequestProperties(mapOf("Referer" to pageUrl))
+        val exo = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(source))
+            .build()
+        player = exo
+        findViewById<PlayerView>(R.id.playerView).player = exo
+
+        exo.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                progress.visibility = if (state == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
             }
 
-            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-                if (fullView != null) {
-                    callback.onCustomViewHidden()
-                    return
-                }
-                fullView = view
-                fullCallback = callback
-                (window.decorView as ViewGroup).addView(
-                    view, FrameLayout.LayoutParams(-1, -1)
-                )
-                setSystemBars(false)
-            }
-
-            override fun onHideCustomView() = exitFullscreen()
-        }
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (fullView != null) exitFullscreen() else finish()
+            // If one quality fails, try the next one down
+            override fun onPlayerError(error: PlaybackException) {
+                if (current + 1 < streams.size) play(current + 1)
+                else showError("Playback failed: ${error.errorCodeName}")
             }
         })
 
-        val url = intent.getStringExtra(EXTRA_URL)
-        if (url == null) finish() else webView.loadUrl(url)
+        qualityButton.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Quality")
+                .setItems(streams.map { it.label }.toTypedArray()) { _, index -> play(index) }
+                .show()
+        }
+
+        lifecycleScope.launch {
+            try {
+                streams = VideoRepository().fetchStreams(pageUrl)
+                if (streams.isEmpty()) showError("No video link found on this page")
+                // Start at 720p or below to limit buffering
+                else play(streams.indexOfFirst { it.quality <= 720 }.coerceAtLeast(0))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showError("Could not load video: ${e.message}")
+            }
+        }
     }
 
-    private fun isSiteHost(host: String?) =
-        host == "rule34video.com" || host?.endsWith(".rule34video.com") == true
-
-    private fun exitFullscreen() {
-        val view = fullView ?: return
-        (window.decorView as ViewGroup).removeView(view)
-        fullView = null
-        fullCallback?.onCustomViewHidden()
-        fullCallback = null
-        setSystemBars(true)
+    private fun play(index: Int) {
+        val exo = player ?: return
+        val position = exo.currentPosition
+        current = index
+        message.visibility = View.GONE
+        qualityButton.text = streams[index].label
+        qualityButton.visibility = View.VISIBLE
+        exo.setMediaItem(MediaItem.fromUri(streams[index].url), position)
+        exo.prepare()
+        exo.play()
     }
 
-    private fun setSystemBars(visible: Boolean) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (visible) controller.show(WindowInsetsCompat.Type.systemBars())
-        else controller.hide(WindowInsetsCompat.Type.systemBars())
+    private fun showError(text: String) {
+        progress.visibility = View.GONE
+        message.text = text
+        message.visibility = View.VISIBLE
     }
 
-    override fun onPause() {
-        webView.onPause()
-        super.onPause()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        webView.onResume()
+    override fun onStop() {
+        player?.pause()
+        super.onStop()
     }
 
     override fun onDestroy() {
-        webView.destroy()
+        player?.release()
+        player = null
         super.onDestroy()
     }
 
