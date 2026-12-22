@@ -107,7 +107,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun setupList() {
         val list = findViewById<RecyclerView>(R.id.recyclerView)
         // The list needs its layout manager before a child can be inflated for it
-        val columns = (resources.configuration.screenWidthDp / 180).coerceAtLeast(2)
+        val columns = Settings.columns(this)
         val grid = GridLayoutManager(this, columns)
         grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int) = if (position == 0) columns else 1
