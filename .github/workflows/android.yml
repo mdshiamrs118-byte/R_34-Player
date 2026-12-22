@@ -16,15 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
-      - name: Restore signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          test -n "$KEYSTORE_BASE64" || { echo "Add the KEYSTORE_BASE64 secret"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 -d > release.p12
       - run: gradle assembleRelease --no-daemon --stacktrace
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: R34-Player-${{ github.run_number }}

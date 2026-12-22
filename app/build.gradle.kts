@@ -21,9 +21,9 @@ android {
         create("release") {
             storeFile = rootProject.file("release.p12")
             storeType = "PKCS12"
-            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            storePassword = "android"
             keyAlias = "r34"
-            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            keyPassword = "android"
         }
     }
 
