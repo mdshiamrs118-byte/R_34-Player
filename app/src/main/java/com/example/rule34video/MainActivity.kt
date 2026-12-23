@@ -92,6 +92,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<View>(R.id.btnTags).setOnClickListener {
+            hideKeyboard()
+            startActivity(Intent(this, TagsActivity::class.java))
+        }
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (tab == R.id.navSearch && panelOpen && query.isNotEmpty()) closePanel()
@@ -158,6 +163,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.homeFeed).visibility = visible(id == R.id.navHome)
         findViewById<View>(R.id.searchFeed).visibility = visible(id == R.id.navSearch)
         search.visibility = visible(id == R.id.navSearch)
+        findViewById<View>(R.id.btnTags).visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.settingsPanel).visibility = visible(id == R.id.navSettings)
         nav.highlight(id)
         updatePanel()

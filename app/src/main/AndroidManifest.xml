@@ -24,5 +24,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <activity android:name=".MemberActivity" android:exported="false" />
         <activity android:name=".TagsActivity" android:exported="false" android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".TagsActivity" android:exported="false"
+            android:windowSoftInputMode="adjustPan" />
     </application>
 </manifest>
