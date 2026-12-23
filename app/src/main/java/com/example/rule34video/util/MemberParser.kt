@@ -58,7 +58,8 @@ object MemberParser {
                 comments = "",
                 submitted = meta.getOrNull(1).orEmpty(),
                 isFuta = false,
-                hasSound = false
+                hasSound = false,
+                previewUrl = card.selectFirst("[data-preview]")?.absUrl("data-preview").orEmpty()
             )
         }.distinctBy { it.url }
         // Fall back to the ordinary card layout

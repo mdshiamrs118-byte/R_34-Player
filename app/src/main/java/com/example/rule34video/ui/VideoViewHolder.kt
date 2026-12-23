@@ -3,6 +3,8 @@ package com.example.rule34video.ui
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
+import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
@@ -19,6 +21,17 @@ class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
     private val views: TextView = itemView.findViewById(R.id.tvViews)
 
     fun bind(item: VideoItem) {
+        val frame = thumbnail.parent as ViewGroup
+        Preview.stopIn(frame)
+        itemView.setOnLongClickListener {
+            if (item.previewUrl.isEmpty()) {
+                Toast.makeText(itemView.context, "No preview for this video", Toast.LENGTH_SHORT).show()
+            } else {
+                Preview.start(frame, item.previewUrl)
+            }
+            true
+        }
+
         title.text = item.title
         duration.text = item.duration
         views.text = item.views

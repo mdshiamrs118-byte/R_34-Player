@@ -42,6 +42,7 @@ object HtmlParser {
 
             items.add(
                 VideoItem(
+                    previewUrl = card.selectFirst("[data-preview]")?.absUrl("data-preview").orEmpty(),
                     id = id,
                     title = title,
                     url = href,

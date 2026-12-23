@@ -11,5 +11,6 @@ data class VideoItem(
     val comments: String,
     val submitted: String,
     val isFuta: Boolean,
-    val hasSound: Boolean
+    val hasSound: Boolean,
+    val previewUrl: String = ""
 )
