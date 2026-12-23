@@ -237,7 +237,7 @@ class PlayerActivity : AppCompatActivity() {
         header.findViewById<View>(R.id.uploaderSection).setOnClickListener {
             if (page.uploaderUrl.isNotEmpty()) {
                 player?.pause()
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page.uploaderUrl)))
+                MemberActivity.open(this, page.uploaderUrl)
             }
         }
     }

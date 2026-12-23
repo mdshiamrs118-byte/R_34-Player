@@ -1,7 +1,6 @@
 package com.example.rule34video
 
 import android.content.Intent
-import android.net.Uri
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import android.os.Bundle
@@ -141,7 +140,7 @@ class MainActivity : AppCompatActivity() {
             val chip = Chip(this)
             chip.text = name
             chip.setOnClickListener {
-                if (url.isNotEmpty()) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                if (url.isNotEmpty()) MemberActivity.open(this, url)
             }
             group.addView(chip)
         }

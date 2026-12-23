@@ -35,6 +35,8 @@ class VideoRepository {
         return withContext(Dispatchers.Default) { PageParser.parse(html, pageUrl) }
     }
 
+    suspend fun html(url: String): String = download(url)
+
     private suspend fun download(url: String): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(url)

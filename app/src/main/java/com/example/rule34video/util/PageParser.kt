@@ -24,9 +24,10 @@ object PageParser {
         val block = doc.select(".col").toList()
             .firstOrNull { it.selectFirst(".label")?.text()?.startsWith("Uploaded", true) == true }
             ?: doc.select(":containsOwn(Uploaded by)").first()?.parent()
-        val link = block?.selectFirst("a[href*=/members/]")
-        val name = block?.selectFirst(".name")?.text() ?: link?.text().orEmpty()
-        val image = block?.selectFirst("img")
+        val pill = doc.selectFirst("a.video_meta_pill[href*=/members/]")
+        val link = pill ?: block?.selectFirst("a[href*=/members/]")
+        val name = pill?.text() ?: block?.selectFirst(".name")?.text() ?: link?.text().orEmpty()
+        val image = pill?.selectFirst("img") ?: block?.selectFirst("img")
 
         return VideoPage(
             title = doc.selectFirst("h1")?.text().orEmpty(),

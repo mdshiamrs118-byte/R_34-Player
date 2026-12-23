@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="8dp">
+    <ImageView android:id="@+id/ivCover" android:layout_width="match_parent" android:layout_height="130dp" android:background="@color/card" />
+    <ImageView android:id="@+id/ivAvatar" android:layout_width="80dp" android:layout_height="80dp" android:layout_marginStart="8dp" android:layout_marginTop="-40dp" />
+    <TextView android:id="@+id/tvName" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingTop="8dp" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+    <TextView android:id="@+id/tvTagline" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingTop="8dp" android:textColor="#999999" android:textSize="13sp" />
+    <TextView android:id="@+id/tvStats" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingTop="8dp" android:textColor="#DDDDDD" android:textSize="13sp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnFollow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginHorizontal="4dp" android:text="Follow" android:textAllCaps="false" android:textColor="#FFFFFF" />
+    <com.google.android.material.chip.ChipGroup android:id="@+id/cgLinks" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" />
+    <TextView android:id="@+id/tvAbout" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingTop="8dp" android:textColor="#BBBBBB" android:textSize="13sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+<com.google.android.material.button.MaterialButton android:id="@+id/btnVideos" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:text="Videos" android:textAllCaps="false" android:textColor="#FFFFFF" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnFavourites" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:text="Favourites" android:textAllCaps="false" android:textColor="#FFFFFF" />
+    </LinearLayout>
+    <TextView android:id="@+id/tvStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingTop="8dp" android:gravity="center" android:textColor="#BBBBBB" />
+</LinearLayout>
