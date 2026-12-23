@@ -56,6 +56,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var message: TextView
     private lateinit var header: View
     private lateinit var related: VideoAdapter
+    private lateinit var nav: BottomBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +70,13 @@ class PlayerActivity : AppCompatActivity() {
         setupPlayer()
         setupList()
         resizePlayer()
+        nav = BottomBar(findViewById(R.id.bottomNav)) { id ->
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_TAB, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -128,6 +136,11 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         list.adapter = ConcatAdapter(headerAdapter, related)
+        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 8) nav.show(false) else if (dy < -8) nav.show(true)
+            }
+        })
 
         header.findViewById<View>(R.id.btnQuality).setOnClickListener { chooseQuality() }
         header.findViewById<View>(R.id.btnDownload).setOnClickListener { download() }
@@ -256,6 +269,7 @@ class PlayerActivity : AppCompatActivity() {
         val visibility = if (on) View.GONE else View.VISIBLE
         findViewById<View>(R.id.tvVideoTitle).visibility = visibility
         findViewById<View>(R.id.recyclerView).visibility = visibility
+        findViewById<View>(R.id.bottomNav).visibility = visibility
         resizePlayer()
     }
 

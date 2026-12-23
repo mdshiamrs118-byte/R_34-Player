@@ -9,14 +9,25 @@ import okhttp3.Request
 
 class VideoRepository {
 
-    suspend fun fetchHomeVideos(): List<VideoItem> =
-        HtmlParser.parseVideoList(download("${Http.SITE}?sort_by=post_date"))
+    // Pages after the first come from the site's own list-loading requests
+    suspend fun fetchHomeVideos(page: Int): List<VideoItem> {
+        val url = if (page == 1) "${Http.SITE}?sort_by=post_date"
+        else "${Http.SITE}?mode=async&function=get_block" +
+            "&block_id=custom_list_videos_most_recent_videos&sort_by=post_date&from=$page"
+        return HtmlParser.parseVideoList(download(url))
+    }
 
-    suspend fun search(query: String): List<VideoItem> {
+    suspend fun search(query: String, page: Int): List<VideoItem> {
         val url = "${Http.SITE}search/".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
-            .build()
-        return HtmlParser.parseVideoList(download(url.toString()))
+        if (page > 1) {
+            url.addQueryParameter("mode", "async")
+                .addQueryParameter("function", "get_block")
+                .addQueryParameter("block_id", "custom_list_videos_videos_list_search")
+                .addQueryParameter("from_videos", page.toString())
+                .addQueryParameter("from_albums", page.toString())
+        }
+        return HtmlParser.parseVideoList(download(url.build().toString()))
     }
 
     suspend fun fetchPage(pageUrl: String): VideoPage {

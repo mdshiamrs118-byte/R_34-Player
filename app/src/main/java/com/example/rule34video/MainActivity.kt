@@ -1,7 +1,6 @@
 package com.example.rule34video
 
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -10,8 +9,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.widget.TextViewCompat
+import com.google.android.material.switchmaterial.SwitchMaterial
 import androidx.lifecycle.lifecycleScope
 import com.example.rule34video.data.VideoItem
 import com.example.rule34video.data.VideoRepository
@@ -22,21 +20,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var home: Feed
     private lateinit var results: Feed
     private lateinit var search: EditText
-    private lateinit var nav: View
+    private lateinit var nav: BottomBar
+    private lateinit var topBar: View
     private var tab = R.id.navHome
     private var query = ""
-    private var navShown = true
+    private var barsShown = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        nav = findViewById(R.id.bottomNav)
+        topBar = findViewById(R.id.topBar)
+        nav = BottomBar(findViewById(R.id.bottomNav), ::onNav)
         search = findViewById(R.id.searchInput)
 
         home = Feed(findViewById(R.id.homeFeed), lifecycleScope,
-            { repository.fetchHomeVideos() }, ::open, ::onScroll)
+            { page -> repository.fetchHomeVideos(page) }, ::open, ::onScroll)
         results = Feed(findViewById(R.id.searchFeed), lifecycleScope,
-            { if (query.isEmpty()) emptyList() else repository.search(query) }, ::open, ::onScroll)
+            { page -> if (query.isEmpty()) emptyList() else repository.search(query, page) }, ::open, ::onScroll)
 
         // A tapped tag or category arrives as a search
         val startQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
@@ -52,19 +52,28 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        findViewById<View>(R.id.navHome).setOnClickListener {
-            if (tab == R.id.navHome) home.topOrRefresh() else select(R.id.navHome)
-        }
-        findViewById<View>(R.id.navSearch).setOnClickListener {
-            if (tab == R.id.navSearch) {
-                results.toTop()
-                search.requestFocus()
-                keyboard().showSoftInput(search, 0)
-            } else select(R.id.navSearch)
-        }
-        findViewById<View>(R.id.navSettings).setOnClickListener { select(R.id.navSettings) }
         findViewById<View>(R.id.btnLess).setOnClickListener { changeColumns(-1) }
         findViewById<View>(R.id.btnMore).setOnClickListener { changeColumns(1) }
+
+        val endless = findViewById<SwitchMaterial>(R.id.swEndless)
+        endless.isChecked = Settings.endless(this)
+        endless.setOnCheckedChangeListener { _, checked ->
+            Settings.setEndless(this, checked)
+            home.clear()
+            home.load()
+            results.clear()
+            if (query.isNotEmpty()) results.load()
+        }
+
+        // The lists scroll underneath the top bar, so pad them by its height
+        topBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val height = bottom - top
+            topBar.post {
+                home.setTopInset(height)
+                results.setTopInset(height)
+                findViewById<View>(R.id.settingsPanel).setPadding(0, height, 0, 0)
+            }
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -76,6 +85,27 @@ class MainActivity : AppCompatActivity() {
             ?: if (startQuery.isEmpty()) R.id.navHome else R.id.navSearch)
         home.load()
         if (query.isNotEmpty()) results.load()
+    }
+
+    // A bottom button tapped on a video page
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val wanted = intent.getIntExtra(EXTRA_TAB, 0)
+        if (wanted != 0) select(wanted)
+    }
+
+    private fun onNav(id: Int) {
+        if (id != tab) {
+            select(id)
+        } else if (id == R.id.navHome) {
+            showBars(true)
+            home.topOrRefresh()
+        } else if (id == R.id.navSearch) {
+            showBars(true)
+            results.toTop()
+            search.requestFocus()
+            keyboard().showSoftInput(search, 0)
+        }
     }
 
     override fun onResume() {
@@ -93,28 +123,24 @@ class MainActivity : AppCompatActivity() {
         tab = id
         hideKeyboard()
         findViewById<View>(R.id.homeFeed).visibility = visible(id == R.id.navHome)
-        findViewById<View>(R.id.searchPanel).visibility = visible(id == R.id.navSearch)
+        findViewById<View>(R.id.searchFeed).visibility = visible(id == R.id.navSearch)
+        search.visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.settingsPanel).visibility = visible(id == R.id.navSettings)
-        for (item in listOf(R.id.navHome, R.id.navSearch, R.id.navSettings)) {
-            val button = findViewById<TextView>(item)
-            val color = ContextCompat.getColor(this, if (item == id) R.color.accent else R.color.white)
-            button.setTextColor(color)
-            TextViewCompat.setCompoundDrawableTintList(button, ColorStateList.valueOf(color))
-        }
-        showNav(true)
+        nav.highlight(id)
+        showBars(true)
     }
 
     private fun visible(show: Boolean) = if (show) View.VISIBLE else View.GONE
 
     private fun onScroll(dy: Int) {
-        if (dy > 8) showNav(false) else if (dy < -8) showNav(true)
+        if (dy > 8) showBars(false) else if (dy < -8) showBars(true)
     }
 
-    private fun showNav(show: Boolean) {
-        if (show == navShown) return
-        navShown = show
-        val distance = nav.height + 48 * resources.displayMetrics.density
-        nav.animate().translationY(if (show) 0f else distance).setDuration(200).start()
+    private fun showBars(show: Boolean) {
+        nav.show(show)
+        if (show == barsShown) return
+        barsShown = show
+        topBar.animate().translationY(if (show) 0f else -topBar.height.toFloat()).setDuration(200).start()
     }
 
     private fun changeColumns(step: Int) {
@@ -141,5 +167,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_QUERY = "query"
+        const val EXTRA_TAB = "tab"
     }
 }
