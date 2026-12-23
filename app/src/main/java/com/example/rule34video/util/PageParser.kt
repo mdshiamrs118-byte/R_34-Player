@@ -12,31 +12,50 @@ object PageParser {
         val doc = Jsoup.parse(html, Http.SITE)
         val stats = listOfNotNull(
             stat(html, "icon-calendar"),
-            stat(html, "icon-eye")?.let { "👁 $it" },
-            stat(html, "icon-clock")?.let { "🕒 $it" }
-        ).joinToString("    ")
+            stat(html, "icon-eye")?.let { "$it views" }
+        ).joinToString(" • ")
+
+        // Character tags are written as "name (series)"
+        val allTags = doc.select("a.tag_item[href*=/tags/]").map { it.text().trim() }
+            .filter { it.isNotBlank() }.distinct()
+        val (characters, tags) = allTags.partition { Regex(""".+ \(.+\)""").matches(it) }
+
+        // Only trust the block labelled "Uploaded by": comments also link to members
+        val block = doc.select(".col").toList()
+            .firstOrNull { it.selectFirst(".label")?.text()?.startsWith("Uploaded", true) == true }
+            ?: doc.select(":containsOwn(Uploaded by)").first()?.parent()
+        val link = block?.selectFirst("a[href*=/members/]")
+        val name = block?.selectFirst(".name")?.text() ?: link?.text().orEmpty()
+        val image = block?.selectFirst("img")
 
         return VideoPage(
             title = doc.selectFirst("h1")?.text().orEmpty(),
             stats = stats,
             about = doc.selectFirst("meta[property=og:description], meta[name=description]")
                 ?.attr("content").orEmpty(),
-            uploader = column(doc, "Uploaded By", ".name").firstOrNull().orEmpty(),
-            artists = column(doc, "Artist", ".item"),
-            categories = column(doc, "Categories", ".item"),
-            tags = doc.select("a.tag_item[href*=/tags/]").map { it.text() }
-                .filter { it.isNotBlank() }.distinct(),
+            uploader = name.trim(),
+            uploaderUrl = link?.absUrl("href").orEmpty(),
+            avatar = listOf("data-original", "data-src", "src")
+                .map { image?.absUrl(it).orEmpty() }.firstOrNull { it.startsWith("http") }.orEmpty(),
+            duration = stat(html, "icon-clock").orEmpty(),
+            characters = characters,
+            artists = (column(doc, "Artist", ".item") + pills(doc, "/models/")).distinct(),
+            categories = (column(doc, "Categories", ".item") + pills(doc, "/categories/")).distinct(),
+            tags = tags,
             streams = StreamParser.parse(html),
             related = HtmlParser.parseVideoList(html).filter { it.url.trimEnd('/') != pageUrl.trimEnd('/') }
         )
     }
+
+    private fun pills(doc: Document, path: String) =
+        doc.select("a.video_meta_pill[href*=$path]").map { it.text().trim() }.filter { it.isNotBlank() }
 
     private fun stat(html: String, icon: String) =
         Regex("""$icon[\s\S]{0,120}?<span>\s*([^<]+?)\s*</span>""").find(html)?.groupValues?.get(1)
 
     private fun column(doc: Document, label: String, selector: String): List<String> =
         doc.select(".col").toList()
-            .filter { it.selectFirst(".label")?.text()?.startsWith(label) == true }
+            .filter { it.selectFirst(".label")?.text()?.startsWith(label, true) == true }
             .flatMap { col -> col.select(selector).map { it.text().trim() } }
             .filter { it.isNotBlank() }
             .distinct()

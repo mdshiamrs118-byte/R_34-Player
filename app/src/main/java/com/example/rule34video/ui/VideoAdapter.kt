@@ -10,6 +10,9 @@ class VideoAdapter(
     private val onItemClick: (VideoItem) -> Unit
 ) : RecyclerView.Adapter<VideoViewHolder>() {
 
+    /** Card width in pixels, or match the grid column when zero. */
+    var cardWidth = 0
+
     private val items = mutableListOf<VideoItem>()
 
     fun submitList(newItems: List<VideoItem>) {
@@ -27,6 +30,7 @@ class VideoAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VideoViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_video, parent, false)
+        if (cardWidth > 0) view.layoutParams.width = cardWidth
         return VideoViewHolder(view)
     }
 

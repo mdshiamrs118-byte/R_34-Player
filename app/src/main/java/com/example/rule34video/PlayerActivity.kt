@@ -8,10 +8,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.content.res.ColorStateList
+import androidx.core.content.ContextCompat
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -29,7 +34,8 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import androidx.recyclerview.widget.ConcatAdapter
+import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.rule34video.data.Http
@@ -55,6 +61,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var message: TextView
     private lateinit var header: View
+    private var expanded = false
     private lateinit var related: VideoAdapter
     private lateinit var nav: BottomBar
 
@@ -94,10 +101,25 @@ class PlayerActivity : AppCompatActivity() {
             .setUserAgent(Http.USER_AGENT)
             .setDefaultRequestProperties(mapOf("Referer" to pageUrl))
         val exo = ExoPlayer.Builder(this)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(15_000)
             .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(source))
             .build()
         player = exo
         playerView.player = exo
+        // Back and search follow the player controls
+        playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
+            findViewById<View>(R.id.topIcons).visibility = it
+        })
+        findViewById<View>(R.id.btnBack).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        findViewById<View>(R.id.btnSearch).setOnClickListener {
+            player?.pause()
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_TAB, R.id.navSearch)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+        }
         playerView.setFullscreenButtonClickListener { setFullscreen(it) }
 
         exo.addListener(object : Player.Listener {
@@ -113,34 +135,27 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun setupList() {
-        val list = findViewById<RecyclerView>(R.id.recyclerView)
-        // The list needs its layout manager before a child can be inflated for it
-        val columns = Settings.columns(this)
-        val grid = GridLayoutManager(this, columns)
-        grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int) = if (position == 0) columns else 1
-        }
-        list.layoutManager = grid
-        header = LayoutInflater.from(this).inflate(R.layout.header_video, list, false)
+        header = findViewById(R.id.details)
         header.visibility = View.INVISIBLE
         related = VideoAdapter { video ->
             startActivity(Intent(this, PlayerActivity::class.java).putExtra(EXTRA_URL, video.url))
         }
-
-        val headerAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-                object : RecyclerView.ViewHolder(header) {}
-            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
-            override fun getItemCount() = 1
-            override fun getItemViewType(position: Int) = 1
+        showRelated()
+        header.findViewById<View>(R.id.btnViewAll).setOnClickListener {
+            expanded = !expanded
+            showRelated()
         }
-
-        list.adapter = ConcatAdapter(headerAdapter, related)
-        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy > 8) nav.show(false) else if (dy < -8) nav.show(true)
+        header.findViewById<View>(R.id.btnMoreAbout).setOnClickListener {
+            val about = header.findViewById<TextView>(R.id.tvAbout)
+            val open = about.maxLines == 3
+            about.maxLines = if (open) Int.MAX_VALUE else 3
+            (it as TextView).text = if (open) "Show less ⌃" else "Show more ⌄"
+        }
+        findViewById<NestedScrollView>(R.id.scroll).setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { _, _, y, _, oldY ->
+                if (y - oldY > 8) nav.show(false) else if (oldY - y > 8) nav.show(true)
             }
-        })
+        )
 
         header.findViewById<View>(R.id.btnQuality).setOnClickListener { chooseQuality() }
         header.findViewById<View>(R.id.btnDownload).setOnClickListener { download() }
@@ -155,6 +170,18 @@ class PlayerActivity : AppCompatActivity() {
                 toast("No browser found")
             }
         }
+    }
+
+    /** A sideways row of cards, or the full grid after "View All". */
+    private fun showRelated() {
+        val list = header.findViewById<RecyclerView>(R.id.rvRelated)
+        related.cardWidth = if (expanded) 0 else (220 * resources.displayMetrics.density).toInt()
+        list.layoutManager = if (expanded) GridLayoutManager(this, Settings.columns(this))
+        else LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        list.adapter = null
+        list.recycledViewPool.clear()
+        list.adapter = related
+        header.findViewById<TextView>(R.id.btnViewAll).text = if (expanded) "Show less" else "View All ›"
     }
 
     private fun load() {
@@ -177,9 +204,12 @@ class PlayerActivity : AppCompatActivity() {
     private fun show(page: VideoPage) {
         videoTitle = page.title
         findViewById<TextView>(R.id.tvVideoTitle).text = page.title
-        text(R.id.tvStats, page.stats)
+        val best = page.streams.firstOrNull { it.quality > 0 }?.label
+        text(R.id.tvStats, listOf(best.orEmpty(), page.duration, page.stats).filter { it.isNotBlank() }.joinToString(" • "))
         section(R.id.aboutSection, R.id.tvAbout, page.about)
         section(R.id.uploaderSection, R.id.tvUploader, page.uploader)
+        setupUploader(page)
+        chips(R.id.characterSection, R.id.cgCharacters, page.characters)
         chips(R.id.artistSection, R.id.cgArtists, page.artists)
         chips(R.id.categorySection, R.id.cgCategories, page.categories)
         chips(R.id.tagSection, R.id.cgTags, page.tags)
@@ -187,6 +217,29 @@ class PlayerActivity : AppCompatActivity() {
             if (page.related.isEmpty()) View.GONE else View.VISIBLE
         header.visibility = View.VISIBLE
         related.submitList(page.related)
+    }
+
+    private fun setupUploader(page: VideoPage) {
+        val avatar = header.findViewById<ImageView>(R.id.ivAvatar)
+        if (page.avatar.isNotEmpty()) {
+            val url = GlideUrl(page.avatar, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
+            Glide.with(this).load(url).circleCrop().into(avatar)
+        }
+        val follow = header.findViewById<TextView>(R.id.btnFollow)
+        fun refresh() {
+            follow.text = if (Settings.isFollowing(this, page.uploader)) "Following" else "Follow"
+        }
+        refresh()
+        follow.setOnClickListener {
+            Settings.toggleFollow(this, page.uploader, page.uploaderUrl)
+            refresh()
+        }
+        header.findViewById<View>(R.id.uploaderSection).setOnClickListener {
+            if (page.uploaderUrl.isNotEmpty()) {
+                player?.pause()
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page.uploaderUrl)))
+            }
+        }
     }
 
     private fun text(id: Int, value: String) {
@@ -205,6 +258,10 @@ class PlayerActivity : AppCompatActivity() {
         for (name in names) {
             val chip = Chip(this)
             chip.text = name
+            chip.setTextColor(ContextCompat.getColor(this, R.color.white))
+            chip.chipBackgroundColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.card))
+            chip.chipStrokeColor = ColorStateList.valueOf(0x33FFFFFF)
+            chip.chipStrokeWidth = resources.displayMetrics.density
             chip.setOnClickListener {
                 player?.pause()
                 startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_QUERY, name))
@@ -218,7 +275,7 @@ class PlayerActivity : AppCompatActivity() {
         val position = exo.currentPosition
         current = index
         message.visibility = View.GONE
-        text(R.id.btnQuality, "⚙\n${streams[index].label}")
+        text(R.id.btnQuality, "⚙ ${streams[index].label} ⌄")
         exo.setMediaItem(MediaItem.fromUri(streams[index].url), position)
         exo.prepare()
         exo.play()
@@ -267,8 +324,7 @@ class PlayerActivity : AppCompatActivity() {
         if (on) bars.hide(WindowInsetsCompat.Type.systemBars())
         else bars.show(WindowInsetsCompat.Type.systemBars())
         val visibility = if (on) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.tvVideoTitle).visibility = visibility
-        findViewById<View>(R.id.recyclerView).visibility = visibility
+        findViewById<View>(R.id.scroll).visibility = visibility
         findViewById<View>(R.id.bottomNav).visibility = visibility
         resizePlayer()
     }

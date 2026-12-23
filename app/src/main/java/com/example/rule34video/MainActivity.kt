@@ -1,6 +1,9 @@
 package com.example.rule34video
 
 import android.content.Intent
+import android.net.Uri
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -111,6 +114,20 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyColumns()
+        showFollowing()
+    }
+
+    private fun showFollowing() {
+        val group = findViewById<ChipGroup>(R.id.cgFollowing)
+        group.removeAllViews()
+        for ((name, url) in Settings.following(this)) {
+            val chip = Chip(this)
+            chip.text = name
+            chip.setOnClickListener {
+                if (url.isNotEmpty()) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+            group.addView(chip)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

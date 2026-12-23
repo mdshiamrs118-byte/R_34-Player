@@ -1,30 +1,46 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="8dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvStats" android:textColor="#AAAAAA" android:textSize="13sp" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/details" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvVideoTitle" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvStats" android:layout_marginTop="6dp" android:textColor="#999999" android:textSize="12sp" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
-<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnQuality" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="⚙\nQuality" android:textColor="#FFFFFF" android:textSize="12sp" />
-<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnDownload" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="⬇\nDownload" android:textColor="#FFFFFF" android:textSize="12sp" />
-<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnShare" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="↗\nShare" android:textColor="#FFFFFF" android:textSize="12sp" />
-<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/btnBrowser" android:layout_weight="1" android:layout_margin="3dp" android:background="@color/card" android:gravity="center" android:paddingVertical="10dp" android:text="🌐\nBrowser" android:textColor="#FFFFFF" android:textSize="12sp" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnQuality" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:padding="0dp" android:text="⚙ Quality" android:textAllCaps="false" android:letterSpacing="0" android:textSize="12sp" android:textColor="#FFFFFF" app:backgroundTint="#2A1519" app:strokeColor="#66E8143A" app:cornerRadius="24dp" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnDownload" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:padding="0dp" android:text="⬇ Download" android:textAllCaps="false" android:letterSpacing="0" android:textSize="12sp" android:textColor="#FFFFFF" app:backgroundTint="#2A1519" app:strokeColor="#66E8143A" app:cornerRadius="24dp" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnShare" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:padding="0dp" android:text="↗ Share" android:textAllCaps="false" android:letterSpacing="0" android:textSize="12sp" android:textColor="#FFFFFF" app:backgroundTint="#2A1519" app:strokeColor="#66E8143A" app:cornerRadius="24dp" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnBrowser" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:padding="0dp" android:text="🌐 Browser" android:textAllCaps="false" android:letterSpacing="0" android:textSize="12sp" android:textColor="#FFFFFF" app:backgroundTint="#2A1519" app:strokeColor="#66E8143A" app:cornerRadius="24dp" />
 </LinearLayout>
-<LinearLayout android:id="@+id/aboutSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="About" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvAbout" android:layout_marginTop="6dp" android:textColor="#DDDDDD" android:textSize="14sp" />
+<LinearLayout android:id="@+id/uploaderSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="14dp" android:background="@drawable/card_bg" android:gravity="center_vertical">
+<ImageView android:id="@+id/ivAvatar" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/logo" />
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvUploader" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Uploader" android:textColor="#999999" android:textSize="12sp" />
 </LinearLayout>
-<LinearLayout android:id="@+id/uploaderSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Uploaded by" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvUploader" android:layout_marginTop="6dp" android:textColor="#DDDDDD" android:textSize="14sp" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnFollow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Follow" android:textAllCaps="false" android:textColor="#FFFFFF" />
 </LinearLayout>
-<LinearLayout android:id="@+id/artistSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Artist" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
-<com.google.android.material.chip.ChipGroup android:id="@+id/cgArtists" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+<LinearLayout android:id="@+id/aboutSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="14dp" android:background="@drawable/card_bg" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="About" android:textColor="@color/accent" android:textSize="16sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/btnMoreAbout" android:text="Show more ⌄" android:textColor="#AAAAAA" />
 </LinearLayout>
-<LinearLayout android:id="@+id/categorySection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Categories" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
-<com.google.android.material.chip.ChipGroup android:id="@+id/cgCategories" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvAbout" android:layout_marginTop="8dp" android:maxLines="3" android:ellipsize="end" android:textColor="#DDDDDD" android:textSize="14sp" />
 </LinearLayout>
-<LinearLayout android:id="@+id/tagSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="16dp" android:text="Tags" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
-<com.google.android.material.chip.ChipGroup android:id="@+id/cgTags" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+<LinearLayout android:id="@+id/categorySection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Categories" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgCategories" android:layout_width="match_parent" android:layout_height="wrap_content" />
 </LinearLayout>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvRelated" android:layout_marginTop="16dp" android:text="Related videos" android:textColor="@color/accent" android:textSize="13sp" android:textStyle="bold" />
+<LinearLayout android:id="@+id/artistSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Artists" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgArtists" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>
+<LinearLayout android:id="@+id/characterSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Characters" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgCharacters" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>
+<LinearLayout android:id="@+id/tagSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tags" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgTags" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>
+<LinearLayout android:id="@+id/tvRelated" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Related Videos" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/btnViewAll" android:padding="4dp" android:textColor="#AAAAAA" />
+</LinearLayout>
+<androidx.recyclerview.widget.RecyclerView android:id="@+id/rvRelated" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
 </LinearLayout>
