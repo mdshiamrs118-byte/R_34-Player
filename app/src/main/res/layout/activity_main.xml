@@ -5,6 +5,10 @@
         <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
             <include android:id="@+id/homeFeed" layout="@layout/view_feed" />
                 <include android:id="@+id/searchFeed" layout="@layout/view_feed" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/suggestions"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:background="@color/app_background" android:clipToPadding="false"
+                android:paddingBottom="88dp" android:visibility="gone" />
             <LinearLayout android:id="@+id/settingsPanel" android:layout_width="match_parent"
                 android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -28,7 +32,7 @@
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
-    <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent"
+    <LinearLayout android:id="@+id/topBar" android:focusableInTouchMode="true" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical"
         android:background="@color/app_background" android:paddingBottom="4dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"

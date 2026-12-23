@@ -5,6 +5,8 @@ import android.net.Uri
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -28,6 +30,9 @@ class MainActivity : AppCompatActivity() {
     private var tab = R.id.navHome
     private var query = ""
     private var barsShown = true
+    private lateinit var panel: SearchPanel
+    private var panelOpen = false
+    private var settingText = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,13 +50,22 @@ class MainActivity : AppCompatActivity() {
         val startQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
         query = savedInstanceState?.getString("query") ?: startQuery
         search.setText(query)
+        panel = SearchPanel(findViewById(R.id.suggestions), lifecycleScope, ::runSearch)
+        if (startQuery.isNotEmpty() && savedInstanceState == null) SearchHistory.add(this, startQuery)
+
+        search.setOnFocusChangeListener { _, focused -> if (focused) openPanel() }
+        search.setOnClickListener { openPanel() }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (!settingText && search.hasFocus()) openPanel()
+            }
+        })
 
         search.setOnEditorActionListener { _, actionId, _ ->
             if (actionId != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
-            query = search.text.toString().trim()
-            hideKeyboard()
-            results.clear()
-            results.load()
+            runSearch(search.text.toString())
             true
         }
 
@@ -74,13 +88,16 @@ class MainActivity : AppCompatActivity() {
             topBar.post {
                 home.setTopInset(height)
                 results.setTopInset(height)
+                panel.setTopInset(height)
                 findViewById<View>(R.id.settingsPanel).setPadding(0, height, 0, 0)
             }
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (startQuery.isEmpty() && tab != R.id.navHome) select(R.id.navHome) else finish()
+                if (tab == R.id.navSearch && panelOpen && query.isNotEmpty()) closePanel()
+                else if (startQuery.isEmpty() && tab != R.id.navHome) select(R.id.navHome)
+                else finish()
             }
         })
 
@@ -144,7 +161,44 @@ class MainActivity : AppCompatActivity() {
         search.visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.settingsPanel).visibility = visible(id == R.id.navSettings)
         nav.highlight(id)
+        updatePanel()
         showBars(true)
+    }
+
+    private fun runSearch(text: String) {
+        val wanted = text.trim()
+        if (wanted.isEmpty()) return
+        query = wanted
+        settingText = true
+        search.setText(wanted)
+        search.setSelection(search.text.length)
+        settingText = false
+        SearchHistory.add(this, wanted)
+        closePanel()
+        results.clear()
+        results.load()
+    }
+
+    private fun openPanel() {
+        panelOpen = true
+        showBars(true)
+        updatePanel()
+    }
+
+    private fun closePanel() {
+        panelOpen = false
+        hideKeyboard()
+        search.clearFocus()
+        updatePanel()
+    }
+
+    /** With nothing searched yet, the history is what the Search tab shows. */
+    private fun updatePanel() {
+        if (tab == R.id.navSearch && (panelOpen || query.isEmpty())) {
+            panel.show(search.text.toString().trim())
+        } else {
+            panel.hide()
+        }
     }
 
     private fun visible(show: Boolean) = if (show) View.VISIBLE else View.GONE
