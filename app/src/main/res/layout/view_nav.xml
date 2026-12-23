@@ -3,17 +3,22 @@
         android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="12dp">
         <TextView android:id="@+id/navHome"
-            android:layout_width="88dp" android:layout_height="60dp" android:layout_marginHorizontal="5dp"
+            android:layout_width="76dp" android:layout_height="60dp" android:layout_marginHorizontal="3dp"
             android:background="@drawable/nav_button" android:gravity="center" android:paddingTop="7dp"
             android:drawableTop="@drawable/ic_home" android:text="Home" android:textSize="12sp"
             android:textStyle="bold" android:clickable="true" android:focusable="true" />
         <TextView android:id="@+id/navSearch"
-            android:layout_width="88dp" android:layout_height="60dp" android:layout_marginHorizontal="5dp"
+            android:layout_width="76dp" android:layout_height="60dp" android:layout_marginHorizontal="3dp"
             android:background="@drawable/nav_button" android:gravity="center" android:paddingTop="7dp"
             android:drawableTop="@drawable/ic_search" android:text="Search" android:textSize="12sp"
             android:textStyle="bold" android:clickable="true" android:focusable="true" />
+        <TextView android:id="@+id/navTags"
+            android:layout_width="76dp" android:layout_height="60dp" android:layout_marginHorizontal="3dp"
+            android:background="@drawable/nav_button" android:gravity="center" android:paddingTop="7dp"
+            android:drawableTop="@drawable/ic_tag" android:text="Tags" android:textSize="12sp"
+            android:textStyle="bold" android:clickable="true" android:focusable="true" />
         <TextView android:id="@+id/navSettings"
-            android:layout_width="88dp" android:layout_height="60dp" android:layout_marginHorizontal="5dp"
+            android:layout_width="76dp" android:layout_height="60dp" android:layout_marginHorizontal="3dp"
             android:background="@drawable/nav_button" android:gravity="center" android:paddingTop="7dp"
             android:drawableTop="@drawable/ic_settings" android:text="Settings" android:textSize="12sp"
             android:textStyle="bold" android:clickable="true" android:focusable="true" />
