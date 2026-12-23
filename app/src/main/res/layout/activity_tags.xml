@@ -11,16 +11,10 @@
 <HorizontalScrollView  android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="8dp" android:clipToPadding="false" >
 <com.google.android.material.chip.ChipGroup android:id="@+id/cgGroups" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleLine="true" app:singleSelection="true" app:selectionRequired="true" />
 </HorizontalScrollView>
-<HorizontalScrollView  android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="8dp" android:clipToPadding="false" >
-<com.google.android.material.chip.ChipGroup android:id="@+id/cgSort" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleLine="true" app:singleSelection="true" app:selectionRequired="true" />
-</HorizontalScrollView>
-<HorizontalScrollView android:id="@+id/lettersRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="8dp" android:clipToPadding="false" android:visibility="gone">
-<com.google.android.material.chip.ChipGroup android:id="@+id/cgLetters" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleLine="true" app:singleSelection="true" app:selectionRequired="true" />
-</HorizontalScrollView>
 </LinearLayout>
 </com.google.android.material.appbar.AppBarLayout>
 <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerView" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingBottom="88dp" android:clipToPadding="false" app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
-<TextView android:id="@+id/tvStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:padding="24dp" android:textColor="#BBBBBB" />
+<TextView android:id="@+id/tvStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:layout_marginBottom="84dp" android:gravity="center" android:padding="12dp" android:background="@color/app_background" android:textColor="#BBBBBB" />
 <include layout="@layout/view_nav" />
 </FrameLayout>

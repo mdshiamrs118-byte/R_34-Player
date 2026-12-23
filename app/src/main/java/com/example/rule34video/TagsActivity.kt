@@ -21,14 +21,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 
 class TagsActivity : AppCompatActivity() {
 
     private val tags = mutableListOf<Tag>()
     private var group = ""
     private var query = ""
-    private var letter = ""
     private var job: Job? = null
     private var loading = false
     private var ended = false
@@ -44,7 +42,7 @@ class TagsActivity : AppCompatActivity() {
             holder.itemView.findViewById<TextView>(R.id.tvName).text = tag.name
             holder.itemView.findViewById<TextView>(R.id.tvDetail).text = tag.detail
             holder.itemView.findViewById<TextView>(R.id.tvCount).text =
-                "${NumberFormat.getIntegerInstance().format(tag.videos)} videos"
+                if (tag.videos.isEmpty()) "" else "${tag.videos} videos"
             holder.itemView.setOnClickListener {
                 SearchHistory.add(this@TagsActivity, tag.name)
                 startActivity(
@@ -80,7 +78,10 @@ class TagsActivity : AppCompatActivity() {
                 if (dy > 0 && manager.findLastVisibleItemPosition() >= tags.size - 10) load(false)
             }
         })
-        findViewById<View>(R.id.tvStatus).setOnClickListener { load(tags.isEmpty()) }
+        findViewById<View>(R.id.tvStatus).setOnClickListener {
+            ended = false
+            load(tags.isEmpty())
+        }
 
         findViewById<EditText>(R.id.searchInput).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -93,25 +94,12 @@ class TagsActivity : AppCompatActivity() {
             }
         })
 
-        val letters = findViewById<ChipGroup>(R.id.cgLetters)
-        for (value in 'A'..'Z') {
-            addChip(letters, value.toString(), false) {
-                letter = value.toString()
+        val groups = findViewById<ChipGroup>(R.id.cgGroups)
+        for ((slug, name) in GROUPS) {
+            addChip(groups, name, slug.isEmpty()) {
+                group = slug
                 load(true)
             }
-        }
-        val sort = findViewById<ChipGroup>(R.id.cgSort)
-        val lettersRow = findViewById<View>(R.id.lettersRow)
-        addChip(sort, "Most used", true) {
-            letter = ""
-            lettersRow.visibility = View.GONE
-            load(true)
-        }
-        addChip(sort, "A–Z", false) {
-            letter = "A"
-            (letters.getChildAt(0) as Chip).isChecked = true
-            lettersRow.visibility = View.VISIBLE
-            load(true)
         }
 
         load(true)
@@ -139,37 +127,21 @@ class TagsActivity : AppCompatActivity() {
         job = lifecycleScope.launch {
             delay(wait)
             try {
-                val page = TagWiki.load(group, query, letter, tags.size)
-                val known = tags.map { it.id }.toSet()
-                val fresh = page.tags.filterNot { it.id in known }
+                val page = TagWiki.load(group, query, tags.size)
+                val known = tags.map { it.name }.toSet()
+                val fresh = page.filterNot { it.name in known }
                 ended = fresh.isEmpty()
                 val start = tags.size
                 tags.addAll(fresh)
                 adapter.notifyItemRangeInserted(start, fresh.size)
-                showGroups(page.groups)
-                if (page.total > 0) {
-                    findViewById<TextView>(R.id.tvTitle).text =
-                        "Tags (${NumberFormat.getIntegerInstance().format(page.total)})"
-                }
                 status(if (tags.isEmpty()) "No tags found" else "")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ended = !reset
                 status("Load failed: ${e.message}. Tap to retry.")
             }
             loading = false
-        }
-    }
-
-    /** The group names arrive with the first answer. */
-    private fun showGroups(groups: List<Pair<String, String>>) {
-        val row = findViewById<ChipGroup>(R.id.cgGroups)
-        if (row.childCount > 0 || groups.isEmpty()) return
-        for ((slug, name) in listOf("" to "All tags") + groups.filter { it.first.isNotEmpty() }) {
-            addChip(row, name, slug == group) {
-                group = slug
-                load(true)
-            }
         }
     }
 
@@ -177,5 +149,14 @@ class TagsActivity : AppCompatActivity() {
         val view = findViewById<TextView>(R.id.tvStatus)
         view.text = text
         view.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private companion object {
+        val GROUPS = listOf(
+            "" to "All tags", "body" to "Body & features", "positions" to "Positions & acts",
+            "moments" to "Moments", "camera" to "Camera", "motion" to "Motion", "sizes" to "Sizes",
+            "style" to "Style & genre", "characters" to "Characters",
+            "categories" to "Categories", "other" to "Other tags"
+        )
     }
 }

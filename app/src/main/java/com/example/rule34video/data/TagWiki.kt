@@ -1,60 +1,69 @@
 package com.example.rule34video.data
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
-data class Tag(val id: Int, val name: String, val detail: String, val videos: Int)
+data class Tag(val name: String, val detail: String, val videos: String)
 
-data class TagPage(val total: Int, val groups: List<Pair<String, String>>, val tags: List<Tag>)
-
+/** Reads the site's Tags page itself; only "load more" uses its data address. */
 object TagWiki {
-    private const val PAGE = 50
 
-    suspend fun load(group: String, query: String, letter: String, offset: Int): TagPage =
-        withContext(Dispatchers.IO) {
-            val url = "${Http.SITE}tag_wiki.php".toHttpUrl().newBuilder()
-                .addQueryParameter("action", "tags")
+    suspend fun load(group: String, query: String, offset: Int): List<Tag> {
+        val path = if (offset == 0) "tags/" else "tag_wiki.php"
+        val url = (Http.SITE + path).toHttpUrl().newBuilder()
+        if (group.isNotEmpty()) url.addQueryParameter("g", group)
+        if (query.isNotEmpty()) url.addQueryParameter("q", query)
+        if (offset > 0) {
+            url.addQueryParameter("action", "tags")
                 .addQueryParameter("view", if (group.isEmpty()) "home" else "group")
                 .addQueryParameter("offset", offset.toString())
-                .addQueryParameter("limit", PAGE.toString())
-            if (group.isNotEmpty()) url.addQueryParameter("g", group)
-            if (query.isNotEmpty()) url.addQueryParameter("q", query)
-            if (letter.isNotEmpty()) url.addQueryParameter("sort", "az").addQueryParameter("letter", letter)
+                .addQueryParameter("limit", "50")
+        }
+        val body = VideoRepository().html(url.build().toString())
+        return if (offset == 0) fromPage(body) else fromData(body)
+    }
 
-            val request = Request.Builder()
-                .url(url.build())
-                .header("User-Agent", Http.USER_AGENT)
-                .header("Referer", Http.SITE)
-                .header("X-Requested-With", "XMLHttpRequest")
-                .build()
-            Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}")
-                parse(JSONObject(response.body?.string().orEmpty()))
+    private fun isTagLink(link: Element): Boolean {
+        val href = link.attr("href")
+        return ("/tags/" in href || "/categories/" in href) && "?" !in href && "#" !in href
+    }
+
+    // Every entry has a definition link; its row also holds the name and video count
+    private fun fromPage(html: String): List<Tag> =
+        Jsoup.parse(html, Http.SITE).select("a[href*=?tag=]").toList().mapNotNull { definition ->
+            var row = definition.parent()
+            while (row != null && !(row.text().contains("videos") && row.select("a").any { isTagLink(it) })) {
+                row = row.parent()
+            }
+            val name = row?.select("a")?.firstOrNull { isTagLink(it) }?.text().orEmpty()
+            if (row == null || name.isEmpty()) return@mapNotNull null
+            val group = row.selectFirst(".twt-row__g")?.text().orEmpty()
+            val count = Regex("""([\d,]+)\s*videos""").findAll(row.text()).lastOrNull()
+                ?.groupValues?.get(1).orEmpty()
+            Tag(
+                name,
+                listOf(group, definition.text()).filter { it.isNotBlank() }.joinToString(" • "),
+                count
+            )
+        }.distinctBy { it.name }
+
+    /** The shape of this answer varies, so accept either a list of entries or ready-made rows. */
+    private fun fromData(body: String): List<Tag> {
+        val root = JSONObject(body)
+        for (key in root.keys()) {
+            val value = root.get(key)
+            if (value is String && "?tag=" in value) return fromPage(value)
+            if (value is JSONArray && value.optJSONObject(0)?.has("n") == true) {
+                return (0 until value.length()).map {
+                    val item = value.getJSONObject(it)
+                    Tag(item.optString("n"), item.optString("s"), item.optString("v"))
+                }
             }
         }
-
-    private fun parse(root: JSONObject): TagPage {
-        val groups = root.optJSONArray("groups")
-        val items = root.getJSONArray("items")
-        return TagPage(
-            total = root.optJSONObject("totals")?.optInt("entries") ?: 0,
-            groups = (0 until (groups?.length() ?: 0)).map {
-                val group = groups!!.getJSONObject(it)
-                group.optString("slug") to group.optString("name")
-            },
-            tags = (0 until items.length()).map {
-                val item = items.getJSONObject(it)
-                Tag(
-                    id = item.optInt("id"),
-                    name = item.optString("n"),
-                    detail = listOf(item.optString("gn"), item.optString("s"))
-                        .filter { text -> text.isNotBlank() && text != "null" }.joinToString(" • "),
-                    videos = item.optInt("v")
-                )
-            }
-        )
+        val names = root.keys().asSequence().joinToString()
+        throw RuntimeException("Unknown answer ($names) ${root.optString("message")}")
     }
 }

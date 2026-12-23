@@ -1,6 +1,5 @@
 package com.example.rule34video
 
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.view.View
 import android.widget.TextView
@@ -9,21 +8,11 @@ import androidx.core.widget.TextViewCompat
 
 /** The floating Home / Search / Settings buttons, shared by both screens. */
 class BottomBar(private val view: View, onClick: (Int) -> Unit) {
-    private val ids = listOf(R.id.navHome, R.id.navSearch, R.id.navTags, R.id.navSettings)
+    private val ids = listOf(R.id.navHome, R.id.navSearch, R.id.navSettings)
     private var shown = true
 
     init {
-        for (id in ids) view.findViewById<View>(id).setOnClickListener {
-            // Tags is its own screen, reached the same way from everywhere
-            if (id == R.id.navTags) {
-                view.context.startActivity(
-                    Intent(view.context, TagsActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                )
-            } else {
-                onClick(id)
-            }
-        }
+        for (id in ids) view.findViewById<View>(id).setOnClickListener { onClick(id) }
         highlight(0)
     }
 
