@@ -34,46 +34,72 @@ object MemberParser {
             avatar = image(doc.selectFirst(".ma-av--xl img"), "$base.png"),
             cover = image(doc.selectFirst("img.ma-hero__cover, .ma-hero__cover img"), "${base}c.png"),
             tagline = doc.selectFirst(".ma-hero__id p")?.text().orEmpty(),
-            stats = doc.select(".ma-stats .ma-stat").map { it.text() }.joinToString("  •  "),
+            stats = doc.select(".ma-stats .ma-stat").map { it.text() }
+                .filter { "Subscribers" in it }.joinToString(),
             about = (listOf(text) + facts).filter { it.isNotBlank() }.joinToString("\n"),
             links = doc.select(".ma-hero__links a").map { it.text().trim() to it.absUrl("href") }
                 .filter { it.first.isNotEmpty() && it.second.startsWith("http") }
         )
     }
 
-    fun isFor(html: String, id: String): Boolean {
-        val canonical = Jsoup.parse(html).selectFirst("link[rel=canonical]")?.attr("href").orEmpty()
-        return canonical.isEmpty() || "/members/$id/" in canonical
-    }
-
     fun pageCount(html: String): Int? =
         Regex("""Page\s+\d+\s+of\s+(\d+)""").find(Jsoup.parse(html).text())?.groupValues?.get(1)?.toIntOrNull()
 
-    fun usesMemberCards(html: String) =
-        Jsoup.parse(html).selectFirst(".item.ma-v[data-video-card-id]") != null
+    /** The numbers shown on the profile's own tabs, by tab name. */
+    fun counts(html: String): Map<String, String> =
+        Jsoup.parse(html).select("nav.ma-ptabs a").toList().associate {
+            it.ownText().trim() to it.select(".ma-count").text().trim('(', ')', ' ')
+        }
 
-    /** Member pages use their own card markup. */
-    fun videos(html: String): List<VideoItem> {
-        val cards = Jsoup.parse(html, Http.SITE).select(".item.ma-v[data-video-card-id]")
-        val items = cards.toList().mapNotNull { card ->
-            val link = card.selectFirst("a.ma-thumb, a[href*=/video]") ?: return@mapNotNull null
+    /** Only cards inside the named list count, so nothing else on the page slips in. */
+    fun videos(html: String, listId: String): List<VideoItem> {
+        val cards = Jsoup.parse(html, Http.SITE).select("#$listId .item.ma-v[data-video-card-id]")
+        return cards.toList().mapNotNull { card ->
+            val link = card.selectFirst("a.ma-thumb") ?: return@mapNotNull null
             val meta = card.select(".ma-v__m span").map { it.text() }
-            VideoItem(
-                id = card.attr("data-video-card-id"),
-                title = card.selectFirst(".ma-v__t")?.text() ?: card.attr("data-title"),
+            item(
                 url = link.absUrl("href"),
+                title = card.attr("data-title"),
                 thumbnail = card.selectFirst("img")?.absUrl("src").orEmpty(),
                 duration = card.selectFirst(".ma-dur")?.text().orEmpty(),
-                rating = "",
                 views = meta.firstOrNull().orEmpty(),
-                comments = "",
-                submitted = meta.getOrNull(1).orEmpty(),
-                isFuta = false,
-                hasSound = false,
-                previewUrl = card.selectFirst("[data-preview]")?.absUrl("data-preview").orEmpty()
+                preview = link.absUrl("data-preview")
             )
         }.distinctBy { it.url }
-        // Fall back to the ordinary card layout
-        return items.ifEmpty { HtmlParser.parseVideoList(html) }
     }
+
+    /** Playlists reuse the video card, with the video count where the duration goes. */
+    fun playlists(html: String): List<VideoItem> =
+        Jsoup.parse(html, Http.SITE).select("#list_playlists_created_playlists_items .item.ma-pl")
+            .toList().map { card ->
+                item(
+                    url = card.absUrl("data-url"),
+                    title = card.attr("data-title"),
+                    thumbnail = card.selectFirst("img")?.absUrl("src").orEmpty(),
+                    duration = "${card.attr("data-count")} videos",
+                    views = "${card.attr("data-views")} views"
+                )
+            }
+
+    /** The videos inside one playlist. */
+    fun playlistVideos(html: String): List<VideoItem> {
+        val doc = Jsoup.parse(html, Http.SITE)
+        val inside = doc.select("[id*=playlist] a[href*=/video/]")
+        val links = if (inside.isEmpty()) doc.select("a[href*=/video/]") else inside
+        return links.toList().groupBy { it.absUrl("href") }.map { (url, same) ->
+            val title = same.map { it.attr("title") }.firstOrNull { it.isNotBlank() }
+                ?: same.map { it.text() }.maxByOrNull { it.length }.orEmpty()
+            val image = same.mapNotNull { it.selectFirst("img") }.firstOrNull()
+            item(url = url, title = title, thumbnail = image?.absUrl("src").orEmpty())
+        }
+    }
+
+    private fun item(
+        url: String, title: String, thumbnail: String,
+        duration: String = "", views: String = "", preview: String = ""
+    ) = VideoItem(
+        id = url, title = title, url = url, thumbnail = thumbnail, duration = duration,
+        rating = "", views = views, comments = "", submitted = "",
+        isFuta = false, hasSound = false, previewUrl = preview
+    )
 }

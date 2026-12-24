@@ -25,5 +25,6 @@
         <activity android:name=".MemberActivity" android:exported="false" />
         <activity android:name=".TagsActivity" android:exported="false"
             android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".PlaylistActivity" android:exported="false" />
     </application>
 </manifest>

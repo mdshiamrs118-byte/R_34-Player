@@ -36,11 +36,10 @@ class MemberActivity : AppCompatActivity() {
     private lateinit var memberUrl: String
     private var job: Job? = null
     private lateinit var footer: View
-    private var path = ""
+    private var tab = Tab.VIDEOS
     private var page = 1
     private var pages: Int? = null
     private var loading = false
-    private var memberCards = false
     private var ended = false
     private val seen = mutableSetOf<String>()
 
@@ -74,7 +73,12 @@ class MemberActivity : AppCompatActivity() {
         }
         header = LayoutInflater.from(this).inflate(R.layout.header_member, list, false)
         videos = VideoAdapter { video ->
-            startActivity(Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_URL, video.url))
+            val screen = if ("/playlists/" in video.url) PlaylistActivity::class.java else PlayerActivity::class.java
+            startActivity(
+                Intent(this, screen)
+                    .putExtra(PlayerActivity.EXTRA_URL, video.url)
+                    .putExtra(PlaylistActivity.EXTRA_TITLE, video.title)
+            )
         }
         val headerAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -109,17 +113,20 @@ class MemberActivity : AppCompatActivity() {
             }
         })
 
-        header.findViewById<View>(R.id.btnVideos).setOnClickListener { loadVideos("videos/") }
-        header.findViewById<View>(R.id.btnFavourites).setOnClickListener { loadVideos("favourites/videos/") }
+        header.findViewById<View>(R.id.btnVideos).setOnClickListener { loadVideos(Tab.VIDEOS) }
+        header.findViewById<View>(R.id.btnFavourites).setOnClickListener { loadVideos(Tab.FAVOURITES) }
+        header.findViewById<View>(R.id.btnPlaylists).setOnClickListener { loadVideos(Tab.PLAYLISTS) }
 
         loadProfile(id)
-        loadVideos("videos/")
+        loadVideos(Tab.VIDEOS)
     }
 
     private fun loadProfile(id: Long) {
         lifecycleScope.launch {
             try {
-                val member = MemberParser.profile(repository.html(memberUrl), id)
+                val html = repository.html(memberUrl)
+                val member = MemberParser.profile(html, id)
+                showCounts(MemberParser.counts(html))
                 text(R.id.tvName, member.name)
                 text(R.id.tvTagline, member.tagline)
                 text(R.id.tvStats, member.stats)
@@ -143,9 +150,18 @@ class MemberActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadVideos(tab: String) {
+    private fun showCounts(counts: Map<String, String>) {
+        for ((button, name) in listOf(
+            R.id.btnVideos to "Videos", R.id.btnFavourites to "Favourites", R.id.btnPlaylists to "Playlists"
+        )) {
+            val count = counts[name].orEmpty()
+            header.findViewById<TextView>(button).text = if (count.isEmpty()) name else "$name\n($count)"
+        }
+    }
+
+    private fun loadVideos(chosen: Tab) {
         job?.cancel()
-        path = tab
+        tab = chosen
         page = 1
         pages = null
         ended = false
@@ -163,27 +179,18 @@ class MemberActivity : AppCompatActivity() {
         footerText("Loading…")
         job = lifecycleScope.launch {
             try {
-                val url = "$memberUrl$path?from_videos=$target"
-                val html = repository.html(url)
-                // Never show another page's videos, such as the home page, as this uploader's
-                if (!MemberParser.isFor(html, memberUrl.trimEnd('/').substringAfterLast('/'))) {
-                    throw RuntimeException("the site sent a different page")
-                }
-                // A later page must be laid out like the first, or its cards are something else
-                if (target == 1) {
-                    memberCards = MemberParser.usesMemberCards(html)
-                } else if (memberCards && !MemberParser.usesMemberCards(html)) {
-                    throw RuntimeException("page $target has no uploader videos")
-                }
+                val html = repository.html("$memberUrl${tab.path}?${tab.pageParam}=$target")
                 if (!append) seen.clear()
-                val found = MemberParser.videos(html).filter { seen.add(it.url) }
+                val all = if (tab == Tab.PLAYLISTS) MemberParser.playlists(html)
+                else MemberParser.videos(html, tab.listId)
+                val found = all.filter { seen.add(it.url) }
                 if (found.isNotEmpty()) {
                     page = target
                     pages = MemberParser.pageCount(html) ?: pages
                     if (append) videos.appendList(found) else videos.submitList(found)
                 }
                 ended = found.isEmpty() || page >= (pages ?: Int.MAX_VALUE)
-                if (videos.itemCount == 0) text(R.id.tvStatus, "No videos found")
+                if (videos.itemCount == 0) text(R.id.tvStatus, "Nothing found")
                 showFooter()
             } catch (e: CancellationException) {
                 throw e
@@ -242,6 +249,12 @@ class MemberActivity : AppCompatActivity() {
         val request = Glide.with(this).load(source).error(R.color.card)
         (if (round) request.circleCrop() else request.centerCrop())
             .into(header.findViewById<ImageView>(id))
+    }
+
+    private enum class Tab(val path: String, val pageParam: String, val listId: String) {
+        VIDEOS("videos/", "from_videos", "list_videos_uploaded_videos_items"),
+        FAVOURITES("favourites/videos/", "from_fav_videos", "list_videos_favourite_videos_items"),
+        PLAYLISTS("playlists/", "from", "list_playlists_created_playlists_items")
     }
 
     companion object {

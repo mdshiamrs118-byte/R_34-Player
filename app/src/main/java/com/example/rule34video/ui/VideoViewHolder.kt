@@ -36,22 +36,23 @@ class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         duration.text = item.duration
         views.text = item.views
 
-        // The poster address follows from the video ID; the list page's image is the backup
+        // Small list thumbnails first; the large poster only if they fail
         val glide = Glide.with(itemView.context)
-        val backup = glide.load(image(item.thumbnail))
+        val listed = item.thumbnail.takeIf { "videos_screenshots" in it }
+        val first = listed ?: screenshot(item.url, "336x189/1.jpg")
+        val backup = glide.load(image(screenshot(item.url, "preview.jpg")))
             .error(android.R.color.darker_gray)
 
-        glide.load(image(posterUrl(item.url)))
+        glide.load(image(first))
             .placeholder(android.R.color.darker_gray)
             .error(backup)
             .into(thumbnail)
     }
 
-    private fun posterUrl(pageUrl: String): String {
+    private fun screenshot(pageUrl: String, file: String): String {
         val id = Regex("""/videos?/(\d+)""").find(pageUrl)?.groupValues?.get(1)?.toLongOrNull()
             ?: return ""
-        val folder = id / 1000 * 1000
-        return "${Http.SITE}contents/videos_screenshots/$folder/$id/preview.jpg"
+        return "${Http.SITE}contents/videos_screenshots/${id / 1000 * 1000}/$id/$file"
     }
 
     private fun image(url: String): GlideUrl? =
