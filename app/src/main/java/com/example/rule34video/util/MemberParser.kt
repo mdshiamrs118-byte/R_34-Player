@@ -46,13 +46,11 @@ object MemberParser {
         return canonical.isEmpty() || "/members/$id/" in canonical
     }
 
-    /** The address behind the site's "Next" link, if it is a real one. */
-    fun nextPage(html: String): String? = Jsoup.parse(html, Http.SITE).select("a").toList()
-        .firstOrNull { it.text().startsWith("Next") && "from" in it.attr("href") }
-        ?.absUrl("href")
-
     fun pageCount(html: String): Int? =
         Regex("""Page\s+\d+\s+of\s+(\d+)""").find(Jsoup.parse(html).text())?.groupValues?.get(1)?.toIntOrNull()
+
+    fun usesMemberCards(html: String) =
+        Jsoup.parse(html).selectFirst(".item.ma-v[data-video-card-id]") != null
 
     /** Member pages use their own card markup. */
     fun videos(html: String): List<VideoItem> {

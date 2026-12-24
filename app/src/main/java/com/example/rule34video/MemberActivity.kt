@@ -39,8 +39,8 @@ class MemberActivity : AppCompatActivity() {
     private var path = ""
     private var page = 1
     private var pages: Int? = null
-    private var nextLink: String? = null
     private var loading = false
+    private var memberCards = false
     private var ended = false
     private val seen = mutableSetOf<String>()
 
@@ -109,11 +109,11 @@ class MemberActivity : AppCompatActivity() {
             }
         })
 
-        header.findViewById<View>(R.id.btnVideos).setOnClickListener { loadVideos("") }
+        header.findViewById<View>(R.id.btnVideos).setOnClickListener { loadVideos("videos/") }
         header.findViewById<View>(R.id.btnFavourites).setOnClickListener { loadVideos("favourites/videos/") }
 
         loadProfile(id)
-        loadVideos("")
+        loadVideos("videos/")
     }
 
     private fun loadProfile(id: Long) {
@@ -148,7 +148,6 @@ class MemberActivity : AppCompatActivity() {
         path = tab
         page = 1
         pages = null
-        nextLink = null
         ended = false
         seen.clear()
         videos.submitList(emptyList())
@@ -164,19 +163,22 @@ class MemberActivity : AppCompatActivity() {
         footerText("Loading…")
         job = lifecycleScope.launch {
             try {
-                // Prefer the site's own "Next" address; otherwise number the page ourselves
-                val url = nextLink?.takeIf { target == page + 1 }
-                    ?: (memberUrl + path + if (target > 1) "?from_videos=$target" else "")
+                val url = "$memberUrl$path?from_videos=$target"
                 val html = repository.html(url)
                 // Never show another page's videos, such as the home page, as this uploader's
                 if (!MemberParser.isFor(html, memberUrl.trimEnd('/').substringAfterLast('/'))) {
                     throw RuntimeException("the site sent a different page")
                 }
+                // A later page must be laid out like the first, or its cards are something else
+                if (target == 1) {
+                    memberCards = MemberParser.usesMemberCards(html)
+                } else if (memberCards && !MemberParser.usesMemberCards(html)) {
+                    throw RuntimeException("page $target has no uploader videos")
+                }
                 if (!append) seen.clear()
                 val found = MemberParser.videos(html).filter { seen.add(it.url) }
                 if (found.isNotEmpty()) {
                     page = target
-                    nextLink = MemberParser.nextPage(html)
                     pages = MemberParser.pageCount(html) ?: pages
                     if (append) videos.appendList(found) else videos.submitList(found)
                 }
