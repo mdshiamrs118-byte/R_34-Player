@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        drawBehindNavigationBar()
         topBar = findViewById(R.id.topBar)
         nav = BottomBar(findViewById(R.id.bottomNav), ::onNav)
         search = findViewById(R.id.searchInput)

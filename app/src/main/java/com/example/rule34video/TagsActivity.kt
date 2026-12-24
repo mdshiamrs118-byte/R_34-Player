@@ -64,6 +64,7 @@ class TagsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tags)
+        drawBehindNavigationBar()
 
         val nav = BottomBar(findViewById(R.id.bottomNav)) { tab ->
             startActivity(

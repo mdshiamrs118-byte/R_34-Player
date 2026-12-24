@@ -5,7 +5,7 @@
         <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
             <include android:id="@+id/homeFeed" layout="@layout/view_feed" />
                 <include android:id="@+id/searchFeed" layout="@layout/view_feed" />
-            <androidx.recyclerview.widget.RecyclerView android:id="@+id/suggestions"
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/suggestions" android:tag="bottomInset"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:background="@color/app_background" android:clipToPadding="false"
                 android:paddingBottom="88dp" android:visibility="gone" />

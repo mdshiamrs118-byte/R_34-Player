@@ -22,7 +22,7 @@
             android:layout_gravity="center" android:padding="24dp"
             android:textColor="#FFFFFF" android:visibility="gone" />
     </FrameLayout>
-    <androidx.core.widget.NestedScrollView android:id="@+id/scroll"
+    <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:tag="bottomInset"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:paddingBottom="88dp" android:clipToPadding="false">
         <include layout="@layout/header_video" />

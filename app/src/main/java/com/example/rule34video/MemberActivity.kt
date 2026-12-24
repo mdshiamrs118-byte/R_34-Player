@@ -35,6 +35,14 @@ class MemberActivity : AppCompatActivity() {
     private lateinit var videos: VideoAdapter
     private lateinit var memberUrl: String
     private var job: Job? = null
+    private lateinit var footer: View
+    private var path = ""
+    private var page = 1
+    private var pages: Int? = null
+    private var nextLink: String? = null
+    private var loading = false
+    private var ended = false
+    private val seen = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +50,7 @@ class MemberActivity : AppCompatActivity() {
             ?.groupValues?.get(1)?.toLongOrNull() ?: return finish()
         memberUrl = "${Http.SITE}members/$id/"
         setContentView(R.layout.activity_member)
+        drawBehindNavigationBar()
 
         val nav = BottomBar(findViewById(R.id.bottomNav)) { tab ->
             startActivity(
@@ -55,7 +64,7 @@ class MemberActivity : AppCompatActivity() {
         val columns = Settings.columns(this)
         val grid = GridLayoutManager(this, columns)
         grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int) = if (position == 0) columns else 1
+            override fun getSpanSize(position: Int) = if (position == 0 || position > videos.itemCount) columns else 1
         }
         list.layoutManager = grid
         val side = list.paddingLeft
@@ -74,10 +83,29 @@ class MemberActivity : AppCompatActivity() {
             override fun getItemCount() = 1
             override fun getItemViewType(position: Int) = 1
         }
-        list.adapter = ConcatAdapter(headerAdapter, videos)
+        footer = LayoutInflater.from(this).inflate(R.layout.view_footer, list, false)
+        val footerAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                object : RecyclerView.ViewHolder(footer) {}
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+            override fun getItemCount() = 1
+            override fun getItemViewType(position: Int) = 2
+        }
+        list.adapter = ConcatAdapter(headerAdapter, videos, footerAdapter)
+        footer.findViewById<View>(R.id.btnPrev).setOnClickListener { fetch(page - 1) }
+        footer.findViewById<View>(R.id.btnNext).setOnClickListener { fetch(page + 1) }
+        footer.findViewById<View>(R.id.tvPage).setOnClickListener {
+            ended = false
+            fetch(if (videos.itemCount == 0) 1 else page + 1, append = videos.itemCount > 0)
+        }
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 if (dy > 8) nav.show(false) else if (dy < -8) nav.show(true)
+                val nearEnd = grid.findLastVisibleItemPosition() >= videos.itemCount - 6
+                if (dy > 0 && nearEnd && Settings.endless(this@MemberActivity) && !loading && !ended) {
+                    // Posted because the list cannot change in the middle of a scroll
+                    recyclerView.post { if (!loading && !ended) fetch(page + 1, append = true) }
+                }
             }
         })
 
@@ -115,21 +143,73 @@ class MemberActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadVideos(path: String) {
+    private fun loadVideos(tab: String) {
         job?.cancel()
+        path = tab
+        page = 1
+        pages = null
+        nextLink = null
+        ended = false
+        seen.clear()
         videos.submitList(emptyList())
-        text(R.id.tvStatus, "Loading…")
+        fetch(1)
+    }
+
+    /** Loads one numbered page, adding it to the list or replacing what is shown. */
+    private fun fetch(target: Int, append: Boolean = false) {
+        if (target < 1) return
+        job?.cancel()
+        loading = true
+        text(R.id.tvStatus, "")
+        footerText("Loading…")
         job = lifecycleScope.launch {
             try {
-                val found = MemberParser.videos(repository.html(memberUrl + path))
-                videos.submitList(found)
-                text(R.id.tvStatus, if (found.isEmpty()) "No videos found" else "")
+                // Prefer the site's own "Next" address; otherwise number the page ourselves
+                val url = nextLink?.takeIf { target == page + 1 }
+                    ?: (memberUrl + path + if (target > 1) "?from_videos=$target" else "")
+                val html = repository.html(url)
+                if (!append) seen.clear()
+                val found = MemberParser.videos(html).filter { seen.add(it.url) }
+                if (found.isNotEmpty()) {
+                    page = target
+                    nextLink = MemberParser.nextPage(html)
+                    pages = MemberParser.pageCount(html) ?: pages
+                    if (append) videos.appendList(found) else videos.submitList(found)
+                }
+                ended = found.isEmpty() || page >= (pages ?: Int.MAX_VALUE)
+                if (videos.itemCount == 0) text(R.id.tvStatus, "No videos found")
+                showFooter()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                text(R.id.tvStatus, "Load failed: ${e.message}. Tap a tab to retry.")
+                ended = true
+                footerText("Load failed: ${e.message}. Tap to retry.")
             }
+            loading = false
         }
+    }
+
+    private fun footerText(value: String) {
+        footer.findViewById<TextView>(R.id.tvPage).text = value
+    }
+
+    private fun showFooter() {
+        val paged = !Settings.endless(this) && videos.itemCount > 0
+        footer.findViewById<View>(R.id.btnPrev).apply {
+            visibility = if (paged) View.VISIBLE else View.GONE
+            isEnabled = page > 1
+        }
+        footer.findViewById<View>(R.id.btnNext).apply {
+            visibility = if (paged) View.VISIBLE else View.GONE
+            isEnabled = page < (pages ?: Int.MAX_VALUE)
+        }
+        footerText(
+            when {
+                paged -> "Page $page" + (pages?.let { " of $it" } ?: "")
+                ended && videos.itemCount > 0 -> "No more videos"
+                else -> ""
+            }
+        )
     }
 
     private fun setupFollow(name: String) {
