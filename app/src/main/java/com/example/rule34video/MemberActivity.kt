@@ -109,11 +109,11 @@ class MemberActivity : AppCompatActivity() {
             }
         })
 
-        header.findViewById<View>(R.id.btnVideos).setOnClickListener { loadVideos("videos/") }
+        header.findViewById<View>(R.id.btnVideos).setOnClickListener { loadVideos("") }
         header.findViewById<View>(R.id.btnFavourites).setOnClickListener { loadVideos("favourites/videos/") }
 
         loadProfile(id)
-        loadVideos("videos/")
+        loadVideos("")
     }
 
     private fun loadProfile(id: Long) {
@@ -168,6 +168,10 @@ class MemberActivity : AppCompatActivity() {
                 val url = nextLink?.takeIf { target == page + 1 }
                     ?: (memberUrl + path + if (target > 1) "?from_videos=$target" else "")
                 val html = repository.html(url)
+                // Never show another page's videos, such as the home page, as this uploader's
+                if (!MemberParser.isFor(html, memberUrl.trimEnd('/').substringAfterLast('/'))) {
+                    throw RuntimeException("the site sent a different page")
+                }
                 if (!append) seen.clear()
                 val found = MemberParser.videos(html).filter { seen.add(it.url) }
                 if (found.isNotEmpty()) {

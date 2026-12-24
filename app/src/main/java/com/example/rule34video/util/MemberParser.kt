@@ -41,6 +41,11 @@ object MemberParser {
         )
     }
 
+    fun isFor(html: String, id: String): Boolean {
+        val canonical = Jsoup.parse(html).selectFirst("link[rel=canonical]")?.attr("href").orEmpty()
+        return canonical.isEmpty() || "/members/$id/" in canonical
+    }
+
     /** The address behind the site's "Next" link, if it is a real one. */
     fun nextPage(html: String): String? = Jsoup.parse(html, Http.SITE).select("a").toList()
         .firstOrNull { it.text().startsWith("Next") && "from" in it.attr("href") }
