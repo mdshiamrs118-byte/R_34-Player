@@ -317,6 +317,16 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun setFullscreen(on: Boolean) {
         fullscreen = on
+        // Fullscreen video may also use the area beside a notch or camera hole
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = if (on) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                }
+            }
+        }
         requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val bars = WindowCompat.getInsetsController(window, window.decorView)

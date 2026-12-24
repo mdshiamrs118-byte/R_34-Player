@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.core.view.updatePadding
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -57,6 +58,11 @@ class MemberActivity : AppCompatActivity() {
             override fun getSpanSize(position: Int) = if (position == 0) columns else 1
         }
         list.layoutManager = grid
+        val side = list.paddingLeft
+        drawBehindStatusBar(list) { height ->
+            list.updatePadding(top = height + side)
+            list.scrollToPosition(0)
+        }
         header = LayoutInflater.from(this).inflate(R.layout.header_member, list, false)
         videos = VideoAdapter { video ->
             startActivity(Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_URL, video.url))

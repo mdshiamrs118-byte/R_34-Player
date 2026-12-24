@@ -2,6 +2,7 @@ package com.example.rule34video
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.view.updatePadding
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -72,6 +73,8 @@ class TagsActivity : AppCompatActivity() {
             )
         }
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+        val tagsHeader = findViewById<View>(R.id.tagsHeader)
+        drawBehindStatusBar(tagsHeader) { tagsHeader.updatePadding(top = it) }
 
         val list = findViewById<RecyclerView>(R.id.recyclerView)
         val manager = LinearLayoutManager(this)

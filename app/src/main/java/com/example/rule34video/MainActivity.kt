@@ -4,6 +4,7 @@ import android.content.Intent
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import android.os.Bundle
+import androidx.core.view.updatePadding
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -80,6 +81,8 @@ class MainActivity : AppCompatActivity() {
             results.clear()
             if (query.isNotEmpty()) results.load()
         }
+
+        drawBehindStatusBar(topBar) { topBar.updatePadding(top = it) }
 
         // The lists scroll underneath the top bar, so pad them by its height
         topBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
