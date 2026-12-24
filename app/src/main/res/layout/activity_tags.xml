@@ -5,12 +5,18 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/app_background" app:layout_scrollFlags="scroll|enterAlways">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
 <ImageView android:id="@+id/btnBack" android:layout_width="52dp" android:layout_height="52dp" android:padding="14dp" android:src="@drawable/ic_back" android:contentDescription="Back" />
-<TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tags" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+<TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tags (8,538)" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
 </LinearLayout>
 <EditText android:id="@+id/searchInput" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginHorizontal="8dp" android:paddingHorizontal="12dp" android:background="@drawable/card_bg" android:hint="Search names and definitions" android:importantForAutofill="no" android:inputType="text" android:textColor="#FFFFFF" android:textColorHint="#888888" />
-<HorizontalScrollView  android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="8dp" android:clipToPadding="false" >
-<com.google.android.material.chip.ChipGroup android:id="@+id/cgGroups" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleLine="true" app:singleSelection="true" app:selectionRequired="true" />
+<HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:scrollbars="none" android:paddingHorizontal="8dp" android:clipToPadding="false">
+<LinearLayout android:id="@+id/groupRow" android:layout_width="wrap_content" android:layout_height="wrap_content" />
 </HorizontalScrollView>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="8dp" android:gravity="center_vertical">
+<TextView android:id="@+id/tvSection" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="All tags" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+<TextView android:id="@+id/btnPopular" style="@style/TagPill" android:text="Most used" />
+<TextView android:id="@+id/btnAz" style="@style/TagPill" android:text="A–Z" />
+</LinearLayout>
+<com.google.android.material.chip.ChipGroup android:id="@+id/cgLetters" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingBottom="8dp" android:visibility="gone" app:chipSpacing="0dp" />
 </LinearLayout>
 </com.google.android.material.appbar.AppBarLayout>
 <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerView" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingBottom="88dp" android:clipToPadding="false" app:layout_behavior="@string/appbar_scrolling_view_behavior" />

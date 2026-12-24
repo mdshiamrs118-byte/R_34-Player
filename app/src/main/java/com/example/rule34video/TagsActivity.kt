@@ -15,18 +15,21 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.rule34video.data.Tag
 import com.example.rule34video.data.TagWiki
-import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
 class TagsActivity : AppCompatActivity() {
 
     private val tags = mutableListOf<Tag>()
     private var group = ""
     private var query = ""
+    private var az = false
+    private var letter = ""
+    private var offset = 0
     private var job: Job? = null
     private var loading = false
     private var ended = false
@@ -41,8 +44,10 @@ class TagsActivity : AppCompatActivity() {
             val tag = tags[position]
             holder.itemView.findViewById<TextView>(R.id.tvName).text = tag.name
             holder.itemView.findViewById<TextView>(R.id.tvDetail).text = tag.detail
+            holder.itemView.findViewById<View>(R.id.tvDraft).visibility =
+                if (tag.draft) View.VISIBLE else View.GONE
             holder.itemView.findViewById<TextView>(R.id.tvCount).text =
-                if (tag.videos.isEmpty()) "" else "${tag.videos} videos"
+                if (tag.videos < 0) "" else NumberFormat.getIntegerInstance().format(tag.videos)
             holder.itemView.setOnClickListener {
                 SearchHistory.add(this@TagsActivity, tag.name)
                 startActivity(
@@ -94,24 +99,59 @@ class TagsActivity : AppCompatActivity() {
             }
         })
 
-        val groups = findViewById<ChipGroup>(R.id.cgGroups)
-        for ((slug, name) in GROUPS) {
-            addChip(groups, name, slug.isEmpty()) {
+        val groups = findViewById<ViewGroup>(R.id.groupRow)
+        for ((slug, label) in GROUPS) {
+            val pill = pill(groups, label) {
                 group = slug
                 load(true)
             }
+            pill.isSelected = slug.isEmpty()
         }
+
+        val letters = findViewById<ChipGroup>(R.id.cgLetters)
+        for (value in listOf("All") + ('A'..'Z').map { it.toString() }) {
+            val key = pill(letters, value) {
+                letter = if (value == "All") "" else value
+                load(true)
+            }
+            key.minWidth = (38 * resources.displayMetrics.density).toInt()
+            key.setPadding(0, key.paddingTop, 0, key.paddingBottom)
+            key.isSelected = value == "All"
+        }
+
+        val popular = findViewById<TextView>(R.id.btnPopular)
+        val alphabet = findViewById<TextView>(R.id.btnAz)
+        popular.isSelected = true
+        fun sort(byName: Boolean) {
+            az = byName
+            popular.isSelected = !byName
+            alphabet.isSelected = byName
+            letters.visibility = if (byName) View.VISIBLE else View.GONE
+            if (!byName) {
+                letter = ""
+                select(letters, letters.getChildAt(0))
+            }
+            load(true)
+        }
+        popular.setOnClickListener { sort(false) }
+        alphabet.setOnClickListener { sort(true) }
 
         load(true)
     }
 
-    private fun addChip(parent: ChipGroup, label: String, checked: Boolean, onClick: () -> Unit) {
-        val chip = layoutInflater.inflate(R.layout.chip_filter, parent, false) as Chip
-        chip.id = View.generateViewId()
-        chip.text = label
-        parent.addView(chip)
-        chip.isChecked = checked
-        chip.setOnClickListener { onClick() }
+    private fun select(parent: ViewGroup, chosen: View) {
+        for (i in 0 until parent.childCount) parent.getChildAt(i).isSelected = parent.getChildAt(i) === chosen
+    }
+
+    private fun pill(parent: ViewGroup, label: String, onClick: () -> Unit): TextView {
+        val view = layoutInflater.inflate(R.layout.tag_pill, parent, false) as TextView
+        view.text = label
+        parent.addView(view)
+        view.setOnClickListener {
+            select(parent, view)
+            onClick()
+        }
+        return view
     }
 
     private fun load(reset: Boolean, wait: Long = 0) {
@@ -120,17 +160,22 @@ class TagsActivity : AppCompatActivity() {
         loading = true
         if (reset) {
             ended = false
+            offset = 0
             tags.clear()
             adapter.notifyDataSetChanged()
+            val name = GROUPS.first { it.first == group }.second.substringBefore("  ")
+            findViewById<TextView>(R.id.tvSection).text =
+                (if (group.isEmpty()) "All tags" else name) + if (az) " A–Z" else ""
         }
         status("Loading…")
         job = lifecycleScope.launch {
             delay(wait)
             try {
-                val page = TagWiki.load(group, query, tags.size)
-                val known = tags.map { it.name }.toSet()
-                val fresh = page.filterNot { it.name in known }
-                ended = fresh.isEmpty()
+                val page = TagWiki.load(group, query, az, letter, offset)
+                offset += page.received
+                val known = tags.map { it.key }.toSet()
+                val fresh = page.tags.filterNot { it.key in known }
+                ended = page.received == 0 || offset >= page.total
                 val start = tags.size
                 tags.addAll(fresh)
                 adapter.notifyItemRangeInserted(start, fresh.size)
@@ -138,7 +183,7 @@ class TagsActivity : AppCompatActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ended = !reset
+                ended = true
                 status("Load failed: ${e.message}. Tap to retry.")
             }
             loading = false
@@ -153,10 +198,10 @@ class TagsActivity : AppCompatActivity() {
 
     private companion object {
         val GROUPS = listOf(
-            "" to "All tags", "body" to "Body & features", "positions" to "Positions & acts",
-            "moments" to "Moments", "camera" to "Camera", "motion" to "Motion", "sizes" to "Sizes",
-            "style" to "Style & genre", "characters" to "Characters",
-            "categories" to "Categories", "other" to "Other tags"
+            "" to "All  10,961", "body" to "Body  1,682", "positions" to "Positions  796",
+            "moments" to "Moments  149", "camera" to "Camera  68", "motion" to "Motion  53",
+            "sizes" to "Sizes  129", "style" to "Style  661", "characters" to "Characters  4,818",
+            "categories" to "Categories  2,423", "other" to "Other  182"
         )
     }
 }
