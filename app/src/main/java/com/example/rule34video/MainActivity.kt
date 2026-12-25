@@ -155,7 +155,11 @@ class MainActivity : AppCompatActivity() {
         )) {
             val chip = Chip(this)
             chip.text = label
-            chip.setOnClickListener { WebActivity.open(this, Http.SITE + path) }
+            chip.setOnClickListener {
+                // Login, messages, profile editing and logout still use the site's pages
+                if (path in AccountActivity.LISTS) AccountActivity.open(this, label, path)
+                else WebActivity.open(this, Http.SITE + path)
+            }
             group.addView(chip)
         }
     }

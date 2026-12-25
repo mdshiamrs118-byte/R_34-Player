@@ -134,7 +134,7 @@ class MemberActivity : AppCompatActivity() {
                 image(member.cover, R.id.ivCover, false)
                 image(member.avatar, R.id.ivAvatar, true)
                 header.findViewById<View>(R.id.btnFollow).setOnClickListener {
-                    WebActivity.open(this@MemberActivity, memberUrl)
+                    subscribeMenu(memberUrl)
                 }
                 val group = header.findViewById<ChipGroup>(R.id.cgLinks)
                 group.removeAllViews()

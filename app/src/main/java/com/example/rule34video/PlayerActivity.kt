@@ -166,8 +166,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         // Like, favourite, playlist and comments, on the site's own page
         header.findViewById<View>(R.id.btnBrowser).setOnClickListener {
-            player?.pause()
-            WebActivity.open(this, pageUrl)
+            videoMenu(pageUrl)
         }
     }
 
@@ -225,10 +224,7 @@ class PlayerActivity : AppCompatActivity() {
             Glide.with(this).load(url).circleCrop().into(avatar)
         }
         header.findViewById<View>(R.id.btnFollow).setOnClickListener {
-            if (page.uploaderUrl.isNotEmpty()) {
-                player?.pause()
-                WebActivity.open(this, page.uploaderUrl)
-            }
+            if (page.uploaderUrl.isNotEmpty()) subscribeMenu(page.uploaderUrl)
         }
         header.findViewById<View>(R.id.uploaderSection).setOnClickListener {
             if (page.uploaderUrl.isNotEmpty()) {

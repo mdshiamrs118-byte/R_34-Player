@@ -28,5 +28,6 @@
         <activity android:name=".PlaylistActivity" android:exported="false" />
         <activity android:name=".WebActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+        <activity android:name=".AccountActivity" android:exported="false" />
     </application>
 </manifest>

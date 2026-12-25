@@ -68,9 +68,26 @@ object MemberParser {
         }.distinctBy { it.url }
     }
 
+    /** Your own lists: the cards inside the page's video list, or else every video card. */
+    fun accountVideos(html: String): List<VideoItem> {
+        val doc = Jsoup.parse(html, Http.SITE)
+        val inList = doc.select("[id^=list_videos] .item.ma-v")
+        val cards = if (inList.isEmpty()) doc.select(".item.ma-v, .item.thumb") else inList
+        return cards.toList().mapNotNull { card ->
+            val link = card.selectFirst("a[href*=/video/]") ?: return@mapNotNull null
+            val image = card.selectFirst("img")
+            item(
+                url = link.absUrl("href"),
+                title = card.attr("data-title").ifEmpty { link.attr("title").ifEmpty { image?.attr("alt").orEmpty() } },
+                thumbnail = image?.absUrl("src").orEmpty(),
+                duration = card.selectFirst(".ma-dur, .time")?.text().orEmpty()
+            )
+        }.distinctBy { it.url }
+    }
+
     /** Playlists reuse the video card, with the video count where the duration goes. */
     fun playlists(html: String): List<VideoItem> =
-        Jsoup.parse(html, Http.SITE).select("#list_playlists_created_playlists_items .item.ma-pl")
+        Jsoup.parse(html, Http.SITE).select("[id^=list_playlists] .item.ma-pl")
             .toList().map { card ->
                 item(
                     url = card.absUrl("data-url"),
