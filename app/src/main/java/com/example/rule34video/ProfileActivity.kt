@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.widget.ArrayAdapter
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -13,8 +14,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.rule34video.data.Account
+import com.google.android.material.button.MaterialButton
 import com.example.rule34video.data.Http
 import com.example.rule34video.data.VideoRepository
 import kotlinx.coroutines.CancellationException
@@ -47,19 +50,28 @@ class ProfileActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 32, 32, 64)
         }
-        setContentView(ScrollView(this).apply { addView(column) })
+        setContentView(ScrollView(this).apply {
+            fitsSystemWindows = true
+            addView(column)
+        })
+        supportActionBar?.hide()
+        column.addView(TextView(this).apply {
+            text = "Edit profile"
+            textSize = 22f
+            setTextColor(-1)
+        })
         title("Loading…")
 
         lifecycleScope.launch {
             try {
                 val html = VideoRepository().html("${Http.SITE}my/settings/profile/")
                 val form = Jsoup.parse(html).selectFirst("[name=action][value=change_profile]")?.closest("form")
-                column.removeAllViews()
+                column.removeViews(1, column.childCount - 1)
                 if (form == null) title("Log in first, then open this again.") else build(form)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                column.removeAllViews()
+                column.removeViews(1, column.childCount - 1)
                 title("Load failed: ${e.message}")
             }
         }
@@ -68,9 +80,16 @@ class ProfileActivity : AppCompatActivity() {
     private fun title(text: String) {
         column.addView(TextView(this).apply {
             this.text = text
-            setTextColor(-1)
-            setPadding(0, 24, 0, 8)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(context, R.color.accent))
+            setPadding(4, 40, 0, 12)
         })
+    }
+
+    private fun box(view: View) {
+        view.setBackgroundResource(R.drawable.card_bg)
+        view.setPadding(36, 32, 36, 32)
+        column.addView(view, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun label(name: String) = name.removeSuffix("_id").replace('_', ' ')
@@ -82,7 +101,8 @@ class ProfileActivity : AppCompatActivity() {
             val name = field.attr("name")
             val type = field.attr("type").lowercase()
             when {
-                type == "file" -> column.addView(Button(this).apply {
+                type == "file" -> column.addView(MaterialButton(this).apply {
+                    isAllCaps = false
                     text = "Choose $name"
                     setOnClickListener {
                         picking = name
@@ -100,7 +120,8 @@ class ProfileActivity : AppCompatActivity() {
                 else -> addText(name, field)
             }
         }
-        column.addView(Button(this).apply {
+        column.addView(MaterialButton(this).apply {
+            isAllCaps = false
             text = "Save changes"
             setOnClickListener { save() }
         })
@@ -112,7 +133,7 @@ class ProfileActivity : AppCompatActivity() {
         val spinner = Spinner(this)
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options.map { it.text() })
         spinner.setSelection(options.indexOfFirst { it.hasAttr("selected") }.coerceAtLeast(0))
-        column.addView(spinner)
+        box(spinner)
         values.add(name to { options.getOrNull(spinner.selectedItemPosition)?.attr("value").orEmpty() })
     }
 
@@ -122,7 +143,9 @@ class ProfileActivity : AppCompatActivity() {
         val long = field.tagName() == "textarea"
         if (long) input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         input.setText(if (long) field.wholeText() else field.attr("value"))
-        column.addView(input)
+        input.setTextColor(-1)
+        input.textSize = 15f
+        box(input)
         values.add(name to { input.text.toString() })
     }
 

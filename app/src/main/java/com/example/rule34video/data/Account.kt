@@ -21,8 +21,9 @@ object Account {
         ""
     }
 
-    suspend fun post(url: String, body: RequestBody): Result = try {
+    suspend fun post(url: String, body: RequestBody, csrf: String = ""): Result = try {
         withContext(Dispatchers.IO) {
+            val key = csrf.ifEmpty { token() }
             val request = Request.Builder()
                 .url(url)
                 .post(body)
@@ -30,6 +31,8 @@ object Account {
                 .header("Referer", url)
                 .header("Origin", Http.SITE.trimEnd('/'))
                 .header("X-Requested-With", "XMLHttpRequest")
+                .header("X-Playlist-CSRF", key)
+                .header("Accept", "application/json, text/javascript, */*; q=0.01")
                 .build()
             Http.client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
@@ -56,12 +59,13 @@ object Account {
     }
 
     suspend fun request(url: String, vararg params: Pair<String, String>): Result {
+        val key = token()
         val form = FormBody.Builder()
             .add("mode", "async")
             .add("format", "json")
-            .add("csrf_token", token())
+            .add("csrf_token", key)
         for ((name, value) in params) form.add(name, value)
-        return post(url, form.build())
+        return post(url, form.build(), key)
     }
 
     /** Returns null on success, otherwise why the site refused. */

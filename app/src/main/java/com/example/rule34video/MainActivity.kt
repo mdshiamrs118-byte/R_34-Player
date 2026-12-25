@@ -1,9 +1,15 @@
 package com.example.rule34video
 
 import android.content.Intent
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
 import android.os.Bundle
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import com.example.rule34video.util.MemberParser
+import com.bumptech.glide.load.model.LazyHeaders
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.Glide
+import android.widget.LinearLayout
+import android.widget.ImageView
 import com.example.rule34video.data.Http
 import androidx.core.view.updatePadding
 import android.text.Editable
@@ -144,25 +150,70 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAccount() {
-        val group = findViewById<ChipGroup>(R.id.cgAccount)
-        if (group.childCount > 0) return
-        for ((label, path) in listOf(
-            "Log in / My account" to "my/", "My videos" to "my/videos/",
-            "Favourites" to "my/favourites/videos/", "Watch later" to "my/favourites/videos-watch-later/",
-            "Playlists" to "my/playlists/", "Subscriptions" to "my/subscriptions/",
-            "History" to "my/history/", "Messages" to "my/messages/",
-            "Edit profile" to "my/settings/profile/",
-            "Other settings" to "my/settings/", "Log out" to "logout/"
-        )) {
-            val chip = Chip(this)
-            chip.text = label
-            chip.setOnClickListener {
-                // Login, messages, profile editing and logout still use the site's pages
+        val rows = findViewById<LinearLayout>(R.id.accountRows)
+        loadProfileCard()
+        if (rows.childCount > 0) return
+        group(rows, "Library", "♥  Favourites" to "my/favourites/videos/",
+            "◷  Watch later" to "my/favourites/videos-watch-later/", "↺  History" to "my/history/",
+            "☰  Playlists" to "my/playlists/", "▶  My videos" to "my/videos/")
+        group(rows, "Social", "◉  Subscriptions" to "my/subscriptions/", "✉  Messages" to "my/messages/")
+        group(rows, "Account", "✎  Edit profile" to "my/settings/profile/",
+            "⚙  Filters, privacy and password" to "my/settings/",
+            "→  Log in" to "my/", "⏻  Log out" to "logout/")
+    }
+
+    private fun group(parent: LinearLayout, title: String, vararg items: Pair<String, String>) {
+        val card = layoutInflater.inflate(R.layout.account_group, parent, false) as LinearLayout
+        (card.getChildAt(0) as TextView).text = title
+        for ((label, path) in items) {
+            val row = layoutInflater.inflate(R.layout.account_row, card, false)
+            row.findViewById<TextView>(R.id.tvLabel).text = label
+            row.setOnClickListener {
+                val name = label.substringAfter("  ")
                 if (path == "my/settings/profile/") startActivity(Intent(this, ProfileActivity::class.java))
-                else if (path in AccountActivity.LISTS) AccountActivity.open(this, label, path)
+                else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
                 else WebActivity.open(this, Http.SITE + path)
             }
-            group.addView(chip)
+            card.addView(row)
+        }
+        parent.addView(card)
+    }
+
+    /** Who is logged in, found through the "Public profile" link on the account page. */
+    private fun loadProfileCard() {
+        val name = findViewById<TextView>(R.id.tvMe)
+        val detail = findViewById<TextView>(R.id.tvMeDetail)
+        lifecycleScope.launch {
+            try {
+                val mine = repository.html("${Http.SITE}my/")
+                val id = if ("/logout/" in mine) Regex("""/members/(\d+)/""").find(mine)?.groupValues?.get(1) else null
+                if (id == null) {
+                    name.text = "Not logged in"
+                    detail.text = "Tap to log in"
+                    findViewById<ImageView>(R.id.ivMe).setImageResource(R.drawable.logo)
+                    findViewById<View>(R.id.meCard).setOnClickListener {
+                        WebActivity.open(this@MainActivity, "${Http.SITE}my/")
+                    }
+                    return@launch
+                }
+                val url = "${Http.SITE}members/$id/"
+                val html = repository.html(url)
+                val me = MemberParser.profile(html, id.toLong())
+                name.text = me.name
+                detail.text = MemberParser.counts(html).filterKeys { it.isNotEmpty() && it != "Overview" }
+                    .entries.joinToString("   •   ") { "${it.value.ifEmpty { "0" }} ${it.key}" }
+                val avatar = GlideUrl(me.avatar, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
+                Glide.with(this@MainActivity).load(avatar).circleCrop().error(R.drawable.logo)
+                    .into(findViewById<ImageView>(R.id.ivMe))
+                findViewById<View>(R.id.meCard).setOnClickListener {
+                    MemberActivity.open(this@MainActivity, url)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                name.text = "Could not load your profile"
+                detail.text = e.message
+            }
         }
     }
 
