@@ -7,7 +7,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import org.json.JSONObject
 
-data class Suggestion(val title: String, val detail: String, val badge: String)
+data class Suggestion(val title: String, val detail: String, val badge: String, val id: String = "")
 
 object Suggestions {
 
@@ -24,6 +24,7 @@ object Suggestions {
             val url = (Http.SITE + file).toHttpUrl().newBuilder()
                 .addQueryParameter("q", query)
                 .addQueryParameter("advanced_search", "true")
+                .addQueryParameter("id", "true")
                 .build()
             val request = Request.Builder()
                 .url(url)
@@ -39,7 +40,8 @@ object Suggestions {
                     Suggestion(
                         item.getString("title"),
                         if (total.isEmpty()) type else "$type • $total videos",
-                        badge
+                        badge,
+                        item.optString("id")
                     )
                 }
             }

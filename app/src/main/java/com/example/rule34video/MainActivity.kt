@@ -158,7 +158,8 @@ class MainActivity : AppCompatActivity() {
             "☰  Playlists" to "my/playlists/", "▶  My videos" to "my/videos/")
         group(rows, "Social", "◉  Subscriptions" to "my/subscriptions/", "✉  Messages" to "my/messages/")
         group(rows, "Account", "✎  Edit profile" to "my/settings/profile/",
-            "⚙  Filters, privacy and password" to "my/settings/",
+            "⚙  Password, privacy and filters" to "site-settings",
+            "☷  Notifications and For you" to "my/settings/?tab=foryou",
             "→  Log in" to "my/", "⏻  Log out" to "logout/")
     }
 
@@ -171,6 +172,7 @@ class MainActivity : AppCompatActivity() {
             row.setOnClickListener {
                 val name = label.substringAfter("  ")
                 if (path == "my/settings/profile/") startActivity(Intent(this, ProfileActivity::class.java))
+                else if (path == "site-settings") startActivity(Intent(this, SiteSettingsActivity::class.java))
                 else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
                 else WebActivity.open(this, Http.SITE + path)
             }
