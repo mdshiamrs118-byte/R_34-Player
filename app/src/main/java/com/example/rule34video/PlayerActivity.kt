@@ -164,12 +164,10 @@ class PlayerActivity : AppCompatActivity() {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, pageUrl)
             startActivity(Intent.createChooser(send, "Share"))
         }
+        // Like, favourite, playlist and comments, on the site's own page
         header.findViewById<View>(R.id.btnBrowser).setOnClickListener {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl)))
-            } catch (e: android.content.ActivityNotFoundException) {
-                toast("No browser found")
-            }
+            player?.pause()
+            WebActivity.open(this, pageUrl)
         }
     }
 
@@ -226,14 +224,11 @@ class PlayerActivity : AppCompatActivity() {
             val url = GlideUrl(page.avatar, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
             Glide.with(this).load(url).circleCrop().into(avatar)
         }
-        val follow = header.findViewById<TextView>(R.id.btnFollow)
-        fun refresh() {
-            follow.text = if (Settings.isFollowing(this, page.uploader)) "Following" else "Follow"
-        }
-        refresh()
-        follow.setOnClickListener {
-            Settings.toggleFollow(this, page.uploader, page.uploaderUrl)
-            refresh()
+        header.findViewById<View>(R.id.btnFollow).setOnClickListener {
+            if (page.uploaderUrl.isNotEmpty()) {
+                player?.pause()
+                WebActivity.open(this, page.uploaderUrl)
+            }
         }
         header.findViewById<View>(R.id.uploaderSection).setOnClickListener {
             if (page.uploaderUrl.isNotEmpty()) {

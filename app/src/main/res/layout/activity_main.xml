@@ -9,8 +9,11 @@
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:background="@color/app_background" android:clipToPadding="false"
                 android:paddingBottom="88dp" android:visibility="gone" />
-            <LinearLayout android:id="@+id/settingsPanel" android:layout_width="match_parent"
-                android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+            <ScrollView android:id="@+id/settingsPanel" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:clipToPadding="false"
+                android:paddingBottom="88dp" android:tag="bottomInset">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Video columns" android:textColor="#FFFFFF" android:textSize="16sp" />
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -26,10 +29,11 @@
                     android:layout_marginTop="24dp" android:text="Endless scrolling (off = pages)"
                     android:textColor="#FFFFFF" android:textSize="16sp" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp" android:text="Following" android:textColor="#FFFFFF" android:textSize="16sp" />
-                <com.google.android.material.chip.ChipGroup android:id="@+id/cgFollowing"
+                    android:layout_marginTop="24dp" android:text="Account" android:textColor="#FFFFFF" android:textSize="16sp" />
+                <com.google.android.material.chip.ChipGroup android:id="@+id/cgAccount"
                     android:layout_width="match_parent" android:layout_height="wrap_content" />
             </LinearLayout>
+            </ScrollView>
         </FrameLayout>
     </LinearLayout>
     <LinearLayout android:id="@+id/topBar" android:focusableInTouchMode="true" android:layout_width="match_parent"

@@ -133,7 +133,9 @@ class MemberActivity : AppCompatActivity() {
                 text(R.id.tvAbout, member.about)
                 image(member.cover, R.id.ivCover, false)
                 image(member.avatar, R.id.ivAvatar, true)
-                setupFollow(member.name)
+                header.findViewById<View>(R.id.btnFollow).setOnClickListener {
+                    WebActivity.open(this@MemberActivity, memberUrl)
+                }
                 val group = header.findViewById<ChipGroup>(R.id.cgLinks)
                 group.removeAllViews()
                 for ((label, url) in member.links) {
@@ -223,19 +225,6 @@ class MemberActivity : AppCompatActivity() {
                 else -> ""
             }
         )
-    }
-
-    private fun setupFollow(name: String) {
-        val follow = header.findViewById<TextView>(R.id.btnFollow)
-        fun refresh() {
-            follow.text = if (Settings.isFollowing(this, name)) "Following" else "Follow"
-        }
-        refresh()
-        follow.visibility = if (name.isBlank()) View.GONE else View.VISIBLE
-        follow.setOnClickListener {
-            Settings.toggleFollow(this, name, memberUrl)
-            refresh()
-        }
     }
 
     private fun text(id: Int, value: String) {

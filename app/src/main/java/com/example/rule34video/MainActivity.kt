@@ -4,6 +4,7 @@ import android.content.Intent
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import android.os.Bundle
+import com.example.rule34video.data.Http
 import androidx.core.view.updatePadding
 import android.text.Editable
 import android.text.TextWatcher
@@ -92,7 +93,7 @@ class MainActivity : AppCompatActivity() {
                 home.setTopInset(height)
                 results.setTopInset(height)
                 panel.setTopInset(height)
-                findViewById<View>(R.id.settingsPanel).setPadding(0, height, 0, 0)
+                findViewById<View>(R.id.settingsPanel).updatePadding(top = height)
             }
         }
 
@@ -139,18 +140,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyColumns()
-        showFollowing()
+        showAccount()
     }
 
-    private fun showFollowing() {
-        val group = findViewById<ChipGroup>(R.id.cgFollowing)
-        group.removeAllViews()
-        for ((name, url) in Settings.following(this)) {
+    private fun showAccount() {
+        val group = findViewById<ChipGroup>(R.id.cgAccount)
+        if (group.childCount > 0) return
+        for ((label, path) in listOf(
+            "Log in / My account" to "my/", "My videos" to "my/videos/",
+            "Favourites" to "my/favourites/videos/", "Watch later" to "my/favourites/videos-watch-later/",
+            "Playlists" to "my/playlists/", "Subscriptions" to "my/subscriptions/",
+            "History" to "my/history/", "Messages" to "my/messages/",
+            "Profile settings" to "my/settings/", "Log out" to "logout/"
+        )) {
             val chip = Chip(this)
-            chip.text = name
-            chip.setOnClickListener {
-                if (url.isNotEmpty()) MemberActivity.open(this, url)
-            }
+            chip.text = label
+            chip.setOnClickListener { WebActivity.open(this, Http.SITE + path) }
             group.addView(chip)
         }
     }

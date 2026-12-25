@@ -26,5 +26,7 @@
         <activity android:name=".TagsActivity" android:exported="false"
             android:windowSoftInputMode="adjustPan" />
         <activity android:name=".PlaylistActivity" android:exported="false" />
+        <activity android:name=".WebActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
     </application>
 </manifest>
