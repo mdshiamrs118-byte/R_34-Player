@@ -1,25 +1,69 @@
 package com.example.rule34video.data
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.FormBody
+import okhttp3.Request
+import okhttp3.RequestBody
 import org.json.JSONObject
 
-/** Account changes, using the standard requests of the engine this kind of site runs on. */
+/** Account changes, sent the way the site's own pages send them. */
 object Account {
 
-    /** Returns null on success, otherwise why the site refused. */
-    suspend fun send(pageUrl: String, vararg params: Pair<String, String>): String? = try {
-        val query = (listOf("mode" to "async", "format" to "json") + params)
-            .joinToString("&") { "${it.first}=${it.second}" }
-        val body = VideoRepository().html("$pageUrl?$query")
-        val answer = JSONObject(body)
-        if (answer.optString("status") == "success") null
-        else answer.optJSONArray("errors")?.optJSONObject(0)?.let {
-            it.optString("message").ifEmpty { it.optString("code") }
-        } ?: "The site refused it. Are you logged in?"
-    } catch (e: org.json.JSONException) {
-        "The site didn't accept this request"
-    } catch (e: java.io.IOException) {
-        e.message
-    } catch (e: RuntimeException) {
-        e.message
+    class Result(val error: String?, val body: String = "")
+
+    private suspend fun token(): String = try {
+        JSONObject(VideoRepository().html("${Http.SITE}playlist_security.php")).optString("csrf_token")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ""
     }
+
+    suspend fun post(url: String, body: RequestBody): Result = try {
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(url)
+                .post(body)
+                .header("User-Agent", Http.USER_AGENT)
+                .header("Referer", url)
+                .header("Origin", Http.SITE.trimEnd('/'))
+                .header("X-Requested-With", "XMLHttpRequest")
+                .build()
+            Http.client.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) Result("HTTP ${response.code}") else read(text)
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result(e.message ?: "Request failed")
+    }
+
+    // Answers are JSON, or for a few actions a piece of a web page
+    private fun read(text: String): Result {
+        if (!text.trimStart().startsWith("{")) {
+            val worked = "class=\"success\"" in text || "data-playlist-id" in text
+            return Result(if (worked) null else "The site refused it. Are you logged in?", text)
+        }
+        val answer = JSONObject(text)
+        if (answer.optString("status") == "success") return Result(null, text)
+        val error = answer.optJSONArray("errors")?.optJSONObject(0)
+        val reason = error?.let { "${it.optString("code")} ${it.optString("field")}".trim() }
+        return Result(reason ?: "The site refused it. Are you logged in?", text)
+    }
+
+    suspend fun request(url: String, vararg params: Pair<String, String>): Result {
+        val form = FormBody.Builder()
+            .add("mode", "async")
+            .add("format", "json")
+            .add("csrf_token", token())
+        for ((name, value) in params) form.add(name, value)
+        return post(url, form.build())
+    }
+
+    /** Returns null on success, otherwise why the site refused. */
+    suspend fun send(url: String, vararg params: Pair<String, String>) = request(url, *params).error
 }

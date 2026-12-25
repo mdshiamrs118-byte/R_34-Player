@@ -151,13 +151,15 @@ class MainActivity : AppCompatActivity() {
             "Favourites" to "my/favourites/videos/", "Watch later" to "my/favourites/videos-watch-later/",
             "Playlists" to "my/playlists/", "Subscriptions" to "my/subscriptions/",
             "History" to "my/history/", "Messages" to "my/messages/",
-            "Profile settings" to "my/settings/", "Log out" to "logout/"
+            "Edit profile" to "my/settings/profile/",
+            "Other settings" to "my/settings/", "Log out" to "logout/"
         )) {
             val chip = Chip(this)
             chip.text = label
             chip.setOnClickListener {
                 // Login, messages, profile editing and logout still use the site's pages
-                if (path in AccountActivity.LISTS) AccountActivity.open(this, label, path)
+                if (path == "my/settings/profile/") startActivity(Intent(this, ProfileActivity::class.java))
+                else if (path in AccountActivity.LISTS) AccountActivity.open(this, label, path)
                 else WebActivity.open(this, Http.SITE + path)
             }
             group.addView(chip)
