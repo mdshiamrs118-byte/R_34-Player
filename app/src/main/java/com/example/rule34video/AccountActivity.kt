@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updatePadding
@@ -49,11 +50,15 @@ class AccountActivity : AppCompatActivity() {
                     .putExtra(PlaylistActivity.EXTRA_TITLE, video.title)
             )
         }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = RecyclerView.LayoutParams(-1, -2)
+            addView(heading)
+        }
+        if (path == "my/subscriptions/") subscriptionTabs(top, false)
         val headerAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                heading.layoutParams = RecyclerView.LayoutParams(-1, -2)
-                return object : RecyclerView.ViewHolder(heading) {}
-            }
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                object : RecyclerView.ViewHolder(top) {}
             override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
             override fun getItemCount() = 1
             override fun getItemViewType(position: Int) = 1

@@ -30,5 +30,6 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <activity android:name=".AccountActivity" android:exported="false" />
         <activity android:name=".ProfileActivity" android:exported="false" />
+        <activity android:name=".MembersActivity" android:exported="false" />
     </application>
 </manifest>
