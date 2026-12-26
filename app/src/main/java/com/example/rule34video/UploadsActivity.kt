@@ -2,6 +2,8 @@ package com.example.rule34video
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -23,18 +25,34 @@ class UploadsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val column = column().apply { setPadding(32, 32, 32, 96) }
-        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(column) })
-        text(column, "Uploads").textSize = 24f
-        button(column, "⬆ Upload video") { startActivity(Intent(this, UploadActivity::class.java)) }
-        val tabs = LinearLayout(this)
-        column.addView(tabs)
-        for ((title, target) in listOf("Videos" to "my/videos/", "Comments" to "my/videos/comments/",
-            "Removed" to "my/videos/comments/removed/")) {
-            button(tabs, title) { path = target; load() }.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        val scroll = ScrollView(this).apply { fitsSystemWindows = true; setBackgroundColor(BG) }
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(32)) }
+        scroll.addView(column)
+        setContentView(scroll)
+        val head = column.box(row = true)
+        head.label("Uploads", 20f, bold = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        head.pill("⬆  Upload video", RED) { startActivity(Intent(this, UploadActivity::class.java)) }
+        val tabs = column.box(row = true)
+        val names = listOf("Videos" to "my/videos/", "Comments" to "my/videos/comments/",
+            "Removed" to "my/videos/comments/removed/")
+        fun drawTabs() {
+            tabs.removeAllViews()
+            for ((title, target) in names) tabs.pill(title, if (path == target) ON else CHIP, 1f) {
+                path = target; drawTabs(); load()
+            }
         }
-        list = column()
-        column.addView(list)
+        drawTabs()
+        val search = column.field("🔍  Search by title")
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable) {
+                for (i in 1 until list.childCount) list.getChildAt(i).let {
+                    it.visibility = if (it.tag.toString().contains(s, true)) View.VISIBLE else View.GONE
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        list = column.box(top = 0)
     }
 
     override fun onResume() {
@@ -45,7 +63,7 @@ class UploadsActivity : AppCompatActivity() {
     private fun load() {
         job?.cancel()
         list.removeAllViews()
-        val message = text(list, "Loading…")
+        val message = list.label("Loading…", 12f, MUTED)
         val wanted = path
         job = lifecycleScope.launch {
             try {
@@ -58,7 +76,7 @@ class UploadsActivity : AppCompatActivity() {
                     pages = doc.selectFirst("[data-rdm-of]")?.attr("data-rdm-of")?.toIntOrNull() ?: 1
                     val rows = if (wanted == "my/videos/") doc.select("[data-rdm-item]")
                     else doc.select("[data-rdm-items] > *, [id$=_items] > .item")
-                    rows.forEach { if (wanted == "my/videos/") video(it) else text(list, it.text()) }
+                    rows.forEach { if (wanted == "my/videos/") video(it) else list.box(CARD).apply { tag = it.text(); label(it.text()) } }
                     count += rows.size
                     page++
                 } while (page <= pages && wanted == "my/videos/")
@@ -74,28 +92,44 @@ class UploadsActivity : AppCompatActivity() {
     private fun video(row: Element) {
         val id = row.attr("data-id")
         val title = row.attr("data-title")
-        val status = row.select(".ma-badge, .ma-row__note").eachText().joinToString(" · ")
+        val seconds = row.attr("data-dur").toIntOrNull() ?: 0
+        val length = "${seconds / 60}:${"%02d".format(seconds % 60)}"
+        val badge = row.select(".ma-badge").text().uppercase()
+        val info = row.select(".ma-row__m > span:not(.ma-badge)").eachText().joinToString(" · ")
+        val card = list.box(CARD)
+        card.tag = title
+        val top = card.box(row = true, top = 0)
+        val frame = FrameLayout(this).apply { background = round(CHIP) }
+        top.addView(frame, LinearLayout.LayoutParams(dp(73), dp(50)).apply { rightMargin = dp(8) })
         row.selectFirst(".ma-thumb img")?.let { img ->
             val source = img.absUrl("data-rd-src").ifEmpty { img.absUrl("data-original") }.ifEmpty { img.absUrl("src") }
-            val view = ImageView(this)
-            list.addView(view, LinearLayout.LayoutParams(-1, 480))
+            val view = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+            frame.addView(view, -1, -1)
             Glide.with(this).load(source).into(view)
         }
-        text(list, "$title\n$status")
-        val actions = LinearLayout(this)
-        list.addView(actions)
-        button(actions, "Stats") {
-            val seconds = row.attr("data-dur").toIntOrNull() ?: 0
-            dialog(title).setMessage(
-                "Views: ${row.attr("data-views")}\nRating: ${row.attr("data-rating")}\n" +
-                    "Length: ${seconds / 60}:${"%02d".format(seconds % 60)}\n$status"
-            ).setPositiveButton("OK", null).show()
+        frame.label(length, 11f, bold = true).layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM)
+        val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        top.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
+        text.label(title, 15f, bold = true)
+        text.label("$badge   $info", 12f, MUTED)
+        row.select(".ma-row__note").forEach { text.label(it.text(), 12f, MUTED) }
+        val actions = card.box(row = true)
+        actions.gravity = Gravity.END
+        if (badge != "PROCESSING") {
+            actions.pill("Stats", CHIP, 1f) { open(row, "Stats") }
+            actions.pill("Edit", CHIP, 1f) { open(row, "Edit") }
         }
-        button(actions, "Delete") {
+        actions.pill("🗑") {
             dialog("Delete $title?").setMessage("This removes it from the site.")
                 .setPositiveButton("Delete") { _, _ -> delete(id) }
                 .setNegativeButton("Cancel", null).show()
         }
+    }
+
+    /** Uses the row's own link; if the site has none, opens its Uploads page instead. */
+    private fun open(row: Element, name: String) {
+        val link = row.select("a:contains($name), a[href*=${name.lowercase()}]").first()?.absUrl("href").orEmpty()
+        WebActivity.open(this, link.ifEmpty { "${Http.SITE}my/videos/" })
     }
 
     private fun delete(id: String) {
@@ -111,9 +145,4 @@ class UploadsActivity : AppCompatActivity() {
     }
 
     private fun dialog(title: String) = AlertDialog.Builder(this).setTitle(title)
-    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    private fun text(parent: LinearLayout, value: String) =
-        TextView(this).apply { text = value; setPadding(0, 24, 0, 8); parent.addView(this) }
-    private fun button(parent: LinearLayout, value: String, click: () -> Unit) =
-        Button(this).apply { text = value; setOnClickListener { click() }; parent.addView(this) }
 }
