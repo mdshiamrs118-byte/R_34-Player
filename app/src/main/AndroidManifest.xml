@@ -27,7 +27,7 @@
             android:windowSoftInputMode="adjustPan" />
         <activity android:name=".PlaylistActivity" android:exported="false" />
         <activity android:name=".WebActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
         <activity android:name=".AccountActivity" android:exported="false" />
         <activity android:name=".ProfileActivity" android:exported="false" />
         <activity android:name=".MembersActivity" android:exported="false" />

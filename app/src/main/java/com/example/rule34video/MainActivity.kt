@@ -155,7 +155,8 @@ class MainActivity : AppCompatActivity() {
         if (rows.childCount > 0) return
         group(rows, "Library", "♥  Favourites" to "my/favourites/videos/",
             "◷  Watch later" to "my/favourites/videos-watch-later/", "↺  History" to "my/history/",
-            "☰  Playlists" to "my/playlists/", "▶  My videos" to "my/videos/")
+            "☰  Playlists" to "my/playlists/", "▶  Uploads" to "my/videos/",
+            "⬆  Upload video" to "upload-video/")
         group(rows, "Social", "◉  Subscriptions" to "my/subscriptions/", "✉  Messages" to "my/messages/")
         group(rows, "Settings", "✎  Profile" to "my/settings/profile/",
             "⚿  Account and password" to "page:account", "⊘  Content filters" to "page:filters",

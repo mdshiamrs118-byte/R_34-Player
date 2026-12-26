@@ -119,7 +119,7 @@ class AccountActivity : AppCompatActivity() {
 
     companion object {
         val LISTS = setOf(
-            "my/videos/", "my/favourites/videos/", "my/favourites/videos-watch-later/",
+            "my/favourites/videos/", "my/favourites/videos-watch-later/",
             "my/playlists/", "my/subscriptions/", "my/history/"
         )
 
