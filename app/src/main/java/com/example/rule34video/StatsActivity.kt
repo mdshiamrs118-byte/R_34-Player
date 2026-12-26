@@ -66,7 +66,8 @@ class StatsActivity : AppCompatActivity() {
             buttons.pill(link.text()) {
                 if (link.text() == "Watch") startActivity(
                     Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_URL, address))
-                else WebActivity.open(this, address)
+                else startActivity(Intent(this, UploadActivity::class.java)
+                    .putExtra("edit", Regex("""\d+""").find(link.attr("href"))?.value))
             }
         }
 

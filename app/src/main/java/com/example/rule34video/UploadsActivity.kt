@@ -119,19 +119,15 @@ class UploadsActivity : AppCompatActivity() {
             startActivity(Intent(this, StatsActivity::class.java).putExtra("id", id))
         }
         if (badge != "PROCESSING") {
-            actions.pill("Edit", CHIP, 1f) { open(row, "Edit") }
+            actions.pill("Edit", CHIP, 1f) {
+                startActivity(Intent(this, UploadActivity::class.java).putExtra("edit", id))
+            }
         }
         actions.pill("🗑") {
             dialog("Delete $title?").setMessage("This removes it from the site.")
                 .setPositiveButton("Delete") { _, _ -> delete(id) }
                 .setNegativeButton("Cancel", null).show()
         }
-    }
-
-    /** Uses the row's own link; if the site has none, opens its Uploads page instead. */
-    private fun open(row: Element, name: String) {
-        val link = row.select("a:contains($name), a[href*=${name.lowercase()}]").first()?.absUrl("href").orEmpty()
-        WebActivity.open(this, link.ifEmpty { "${Http.SITE}my/videos/" })
     }
 
     private fun delete(id: String) {

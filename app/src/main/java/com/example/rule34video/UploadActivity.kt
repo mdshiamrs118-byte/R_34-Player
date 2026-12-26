@@ -36,6 +36,8 @@ class UploadActivity : AppCompatActivity() {
     private lateinit var fileState: TextView
     private lateinit var bar: ProgressBar
     private var submitted = false
+    private var editId: String? = null
+    private val refreshers = mutableListOf<() -> Unit>()
 
     private val videos = registerForActivityResult(GetMultipleContents()) { list ->
         if (list.isEmpty()) return@registerForActivityResult
@@ -59,6 +61,7 @@ class UploadActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        editId = intent.getStringExtra("edit")
         val root = FrameLayout(this).apply { fitsSystemWindows = true }
         web = WebView(this)
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(32)) }
@@ -81,9 +84,9 @@ class UploadActivity : AppCompatActivity() {
                 return true
             }
         }
-        web.loadUrl("${Http.SITE}upload-video/")
+        web.loadUrl(Http.SITE + (editId?.let { "edit-video/$it/" } ?: "upload-video/"))
 
-        column.label("Upload video", 20f, bold = true)
+        column.label(if (editId == null) "Upload video" else "Edit video", 20f, bold = true)
         steps = column.box(row = true)
         filePage = column.box(top = 0)
         details = column.box(top = 0)
@@ -103,15 +106,19 @@ class UploadActivity : AppCompatActivity() {
             addView(bar, LinearLayout.LayoutParams(-1, -2))
         }
         details.label("You can fill in the details while the file uploads. A dropped connection is retried automatically.", 13f, MUTED)
+        val uploadOnly = (0 until details.childCount).map { details.getChildAt(it) }.toMutableList()
+        val preview = details.box(top = 0)
         input("Title", "#edit_video_title", "", 85)
         input("Description · optional", "#edit_video_description", "What is it, who made it, links to the artist", 2000)
         picker("Artist", "#edit_video_models", "Type an artist")
         details.label("Artist not listed? Name them in the description.", 13f, MUTED)
         picker("Categories · optional · pick all that fit", "#edit_video_categories", "Type a category")
         picker("Tags · at least 5", "#edit_video_tags", "Add a tag")
+        val first = details.childCount
         details.label("More versions", 17f, bold = true)
         details.label("Another outfit, nude or censored, other sound? Add the other files here: each becomes its own video with the details above and goes through review.", 13f, MUTED)
         details.pill("Add another version") { target = "#rdm_upv_more"; videos.launch("video/*") }
+        for (i in first until details.childCount) uploadOnly.add(details.getChildAt(i))
         details.label("Thumbnail", 14f, bold = true)
         details.box(CARD).apply {
             label("Chosen automatically", bold = true)
@@ -123,24 +130,30 @@ class UploadActivity : AppCompatActivity() {
         }
         agree.setOnClickListener { js("(function(){var a=document.querySelector('#rdm_upload_agree');if(a.checked!==${agree.isChecked})a.click()})()") }
         details.addView(agree)
+        uploadOnly.add(agree)
+        val frames = details.box(top = 0)
         val buttons = details.box(row = true)
-        buttons.pill("Cancel", CHIP, 1f) { finish() }
-        buttons.pill("Submit for review", RED, 1f) {
+        buttons.pill(if (editId == null) "Cancel" else "Back", CHIP, 1f) { finish() }
+        buttons.pill(if (editId == null) "Submit for review" else "Save changes", RED, 1f) {
             sync()
-            js("(function(){var b=document.querySelector('#video_info_form input[type=submit]');if(b.disabled)return 'Not ready: wait for the upload and accept the rules';b.click();return ''})()") {
-                if (it.isEmpty()) submitted = true else Toast.makeText(this, it, Toast.LENGTH_LONG).show()
+            js("(function(){var b=document.querySelector('#video_info_form input[type=submit]');if(b.disabled)return 'Not ready yet';b.click();return ''})()") {
+                if (it.isEmpty()) { submitted = true; if (editId != null) saved() } else Toast.makeText(this, it, Toast.LENGTH_LONG).show()
             }
         }
         column.pill("ⓘ  Upload rules", CARD) {
-            js("(function(){var t=document.body.innerText,i=t.lastIndexOf('Upload rules');return t.slice(i,i+1400)})()") {
+            js("(function(){var l=document.querySelectorAll('[data-rdm-rules] li');if(l.length)return Array.from(l).map(function(x){return '• '+x.textContent}).join('\\n');var t=document.body.innerText,i=t.lastIndexOf('Upload rules');return t.slice(i,i+1400)})()") {
                 AlertDialog.Builder(this).setMessage(it).setPositiveButton("OK", null).show()
             }
         }.layoutParams = LinearLayout.LayoutParams(-1, -2)
         val status = column.label("", 12f, MUTED)
         column.label("Show website", 12f, MUTED).setOnClickListener { panel.visibility = View.GONE }
-        step(1)
-
-        lifecycleScope.launch {
+        step(if (editId == null) 1 else 2)
+        if (editId != null) {
+            steps.visibility = View.GONE
+            uploadOnly.forEach { it.visibility = View.GONE }
+            status.text = "Loading the video…"
+            loadEdit(preview, frames, status)
+        } else lifecycleScope.launch {
             while (isActive) {
                 delay(1000)
                 sync()
@@ -154,6 +167,71 @@ class UploadActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /** Copies what the site's edit page holds into the app, once the page is ready. */
+    private fun loadEdit(preview: LinearLayout, frames: LinearLayout, status: TextView) {
+        js("""(function(){
+            var t=document.querySelector('#edit_video_title');
+            if(!t||!window.jQuery||!jQuery('#edit_video_tags').data('select2'))return '';
+            var s=Array.from(document.scripts).map(function(x){return x.text}).join(' ');
+            var m=s.match(/"video_url":"([^"]+)"/), i=document.querySelector('.ma-up__info');
+            return JSON.stringify({title:t.value,description:document.querySelector('#edit_video_description').value,
+                video:m?m[1].split('\\/').join('/'):'',info:i?i.textContent:'',
+                frames:Array.from(document.querySelectorAll('#tab_screenshots label')).map(function(l){return {src:l.querySelector('img').src,on:l.querySelector('input').checked}})});
+        })()""") { json ->
+            val data = runCatching { JSONObject(json) }.getOrNull()
+            if (data == null) {
+                status.text = "Waiting for the edit page. If this stays, tap Show website."
+                web.postDelayed({ loadEdit(preview, frames, status) }, 1000)
+                return@js
+            }
+            status.text = ""
+            texts["#edit_video_title"]?.setText(data.getString("title"))
+            texts["#edit_video_description"]?.setText(data.getString("description"))
+            refreshers.forEach { it() }
+            val address = data.getString("video")
+            if (address.isNotEmpty()) {
+                val player = VideoView(this)
+                preview.addView(player, LinearLayout.LayoutParams(-1, dp(220)))
+                player.setVideoURI(Uri.parse(address), mapOf("Referer" to Http.SITE, "User-Agent" to Http.USER_AGENT,
+                    "Cookie" to CookieManager.getInstance().getCookie(Http.SITE).orEmpty()))
+                player.setMediaController(MediaController(this).apply { setAnchorView(player) })
+                player.setOnPreparedListener { player.seekTo(1) }
+                preview.pill("▶  Play / pause") { if (player.isPlaying) player.pause() else player.start() }
+            }
+            preview.label(data.getString("info"), 12f, MUTED)
+            val shots = data.getJSONArray("frames")
+            if (shots.length() > 0) frames.label("Video Images", 16f, bold = true)
+            val tiles = mutableListOf<ImageView>()
+            var row = frames
+            for (i in 0 until shots.length()) {
+                if (i % 4 == 0) row = frames.box(row = true, top = 0)
+                val tile = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(dp(2), dp(2), dp(2), dp(2))
+                    if (shots.getJSONObject(i).getBoolean("on")) setBackgroundColor(ON)
+                }
+                tiles.add(tile)
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(52), 1f))
+                com.bumptech.glide.Glide.with(this).load(shots.getJSONObject(i).getString("src")).into(tile)
+                tile.setOnClickListener {
+                    js("document.querySelectorAll('#tab_screenshots label')[$i].click()")
+                    tiles.forEach { it.setBackgroundColor(0) }
+                    tile.setBackgroundColor(ON)
+                }
+            }
+            for (i in shots.length() until (shots.length() + 3) / 4 * 4) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        }
+    }
+
+    /** Reports what the website answered after Save changes. */
+    private fun saved() {
+        web.postDelayed({
+            js("Array.from(document.querySelectorAll('.generic-error,.field-error')).map(function(e){return e.innerText.trim()}).filter(Boolean).join(', ')") {
+                val text = if (it.isEmpty() || it == "null") "Changes sent" else it
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+            }
+        }, 3000)
     }
 
     private fun step(n: Int) {
@@ -229,7 +307,7 @@ class UploadActivity : AppCompatActivity() {
                 if (box.text.toString() != typed) return@js
                 if (answer == null || answer.optString("q") != typed) {
                     if (tries < 20) box.postDelayed({ poll(typed, tries + 1) }, 400)
-                    else { results.removeAllViews(); results.label("No answer from the website", 12f, MUTED) }
+                    else { results.removeAllViews(); offerNew(typed); results.label("No answer from the website", 12f, MUTED) }
                     return@js
                 }
                 results.removeAllViews()
@@ -238,13 +316,20 @@ class UploadActivity : AppCompatActivity() {
                     val item = found.getJSONObject(i)
                     results.pill(item.optString("text"), FIELD) { add(item.optString("id"), item.optString("text")) }
                 }
+                if ((0 until found.length()).none { found.getJSONObject(it).optString("text").equals(typed.trim(), true) }) offerNew(typed)
                 if (found.length() == 0) results.label(answer.optString("error").ifEmpty { "No matches" }, 12f, MUTED)
             }
+        }
+        refreshers.add { refresh() }
+        fun offerNew(typed: String) {
+            val word = typed.trim()
+            if (selector == "#edit_video_tags" && word.length >= 2) results.pill("＋ Add new tag \"$word\"", CHIP) { add(word, word) }
         }
         val search = Runnable {
             val typed = box.text.toString()
             results.removeAllViews()
             results.label("Searching…", 12f, MUTED)
+            offerNew(typed)
             js("""(function(){
                 var key='$selector', q=${JSONObject.quote(typed)};
                 window.__sug=window.__sug||{};
