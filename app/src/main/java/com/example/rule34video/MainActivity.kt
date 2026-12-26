@@ -155,8 +155,7 @@ class MainActivity : AppCompatActivity() {
         if (rows.childCount > 0) return
         group(rows, "Library", "♥  Favourites" to "my/favourites/videos/",
             "◷  Watch later" to "my/favourites/videos-watch-later/", "↺  History" to "my/history/",
-            "☰  Playlists" to "my/playlists/", "▶  Uploads" to "my/videos/",
-            "⬆  Upload video" to "upload-video/")
+            "☰  Playlists" to "my/playlists/", "▶  Uploads" to "my/videos/")
         group(rows, "Social", "◉  Subscriptions" to "my/subscriptions/", "✉  Messages" to "my/messages/")
         group(rows, "Settings", "✎  Profile" to "my/settings/profile/",
             "⚿  Account and password" to "page:account", "⊘  Content filters" to "page:filters",
@@ -178,7 +177,7 @@ class MainActivity : AppCompatActivity() {
                     Intent(this, SiteSettingsActivity::class.java)
                         .putExtra(SiteSettingsActivity.EXTRA_PAGE, path.removePrefix("page:"))
                 )
-                else if (path == "upload-video/") startActivity(Intent(this, UploadActivity::class.java))
+                else if (path == "my/videos/") startActivity(Intent(this, UploadsActivity::class.java))
                 else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
                 else WebActivity.open(this, Http.SITE + path)
             }
