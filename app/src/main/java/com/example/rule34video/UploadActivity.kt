@@ -207,8 +207,8 @@ class UploadActivity : AppCompatActivity() {
     private fun picker(name: String, selector: String, hint: String) {
         details.label(name, bold = true)
         val chosen = details.box(top = 0)
-        val box = details.field(hint)
         val results = details.box(top = 0)
+        val box = details.field(hint)
         fun refresh(): Unit = js("JSON.stringify(jQuery('$selector').find('option:selected').map(function(){return jQuery(this).text()}).get())") { json ->
             chosen.removeAllViews()
             val list = runCatching { JSONArray(json) }.getOrDefault(JSONArray())
@@ -216,21 +216,62 @@ class UploadActivity : AppCompatActivity() {
                 js("(function(){var s=jQuery('$selector');s.find('option:selected').eq($i).prop('selected',false);s.trigger('change')})()") { refresh() }
             }
         }
+        fun add(id: String, text: String) {
+            js("(function(){var s=jQuery('$selector'),id=${JSONObject.quote(id)};var o=s.find('option').filter(function(){return this.value===id});if(o.length)o.prop('selected',true);else s.append(new Option(${JSONObject.quote(text)},id,true,true));s.trigger('change')})()") {
+                box.setText(""); results.removeAllViews(); refresh()
+            }
+        }
+        /* Waits for the answer, which arrives after the page's own request finishes. */
+        fun poll(typed: String, tries: Int) {
+            if (box.text.toString() != typed) return
+            js("JSON.stringify(window.__sug&&window.__sug['$selector']||null)") { json ->
+                val answer = runCatching { JSONObject(json) }.getOrNull()
+                if (box.text.toString() != typed) return@js
+                if (answer == null || answer.optString("q") != typed) {
+                    if (tries < 20) box.postDelayed({ poll(typed, tries + 1) }, 400)
+                    else { results.removeAllViews(); results.label("No answer from the website", 12f, MUTED) }
+                    return@js
+                }
+                results.removeAllViews()
+                val found = answer.optJSONArray("list") ?: JSONArray()
+                for (i in 0 until minOf(found.length(), 8)) {
+                    val item = found.getJSONObject(i)
+                    results.pill(item.optString("text"), FIELD) { add(item.optString("id"), item.optString("text")) }
+                }
+                if (found.length() == 0) results.label(answer.optString("error").ifEmpty { "No matches" }, 12f, MUTED)
+            }
+        }
         val search = Runnable {
             val typed = box.text.toString()
-            js("(function(){var s=jQuery('$selector');s.select2('open');var d=s.data('select2');var f=d.selection.\$search||d.dropdown.\$search;f.val(${JSONObject.quote(typed)}).trigger('input').trigger('keyup')})()")
-            box.postDelayed({
-                js("JSON.stringify(jQuery('.select2-results__option[aria-selected]').map(function(){return this.textContent}).get())") { json ->
-                    results.removeAllViews()
-                    if (box.text.toString() != typed) return@js
-                    val found = runCatching { JSONArray(json) }.getOrDefault(JSONArray())
-                    for (i in 0 until minOf(found.length(), 6)) results.pill(found.getString(i), FIELD) {
-                        js("jQuery('.select2-results__option[aria-selected]').eq($i).trigger('mouseup')") {
-                            box.setText(""); results.removeAllViews(); refresh()
-                        }
-                    }
+            results.removeAllViews()
+            results.label("Searching…", 12f, MUTED)
+            js("""(function(){
+                var key='$selector', q=${JSONObject.quote(typed)};
+                window.__sug=window.__sug||{};
+                function done(items,error){
+                    var out=[];
+                    (function walk(a){(a||[]).forEach(function(x){
+                        if(x.children)return walk(x.children);
+                        var t=x.text||x.title||x.name;
+                        if(t&&!x.loading&&!x.disabled)out.push({id:String(x.id!==undefined?x.id:t),text:String(t)});
+                    })})(items);
+                    window.__sug[key]={q:q,list:out,error:error||''};
                 }
-            }, 1500)
+                function direct(){
+                    var u=document.querySelector(key).getAttribute('data-ajax--url');
+                    fetch(u+'?term='+encodeURIComponent(q)+'&q='+encodeURIComponent(q),{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
+                    .then(function(r){return r.text()})
+                    .then(function(t){var j=JSON.parse(t);done(Array.isArray(j)?j:(j.results||j.items||[]))})
+                    .catch(function(e){done([],'Search failed: '+e.message)});
+                }
+                try{
+                    jQuery(key).data('select2').dataAdapter.query({term:q},function(d){
+                        if(d&&d.results&&d.results.length)done(d.results);else direct();
+                    });
+                    setTimeout(function(){if(!window.__sug[key]||window.__sug[key].q!==q)direct()},3000);
+                }catch(e){direct()}
+            })()""")
+            poll(typed, 0)
         }
         watch(box) {
             box.removeCallbacks(search)
