@@ -1,215 +1,174 @@
 package com.example.rule34video
 
+import android.annotation.SuppressLint
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
-import android.text.InputFilter
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
+import android.webkit.*
 import android.widget.*
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.rule34video.data.Http
 import kotlinx.coroutines.*
-import okhttp3.*
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okio.BufferedSink
-import okio.source
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
-import java.util.concurrent.TimeUnit
+import org.json.JSONTokener
 
+/** Native controls that fill in and press the website's own upload page, hidden underneath. */
 class UploadActivity : AppCompatActivity() {
-    private val url = "${Http.SITE}upload-video/"
-    private val client = Http.client.newBuilder()
-        .writeTimeout(5, TimeUnit.MINUTES).readTimeout(5, TimeUnit.MINUTES).build()
-    private val videos = mutableListOf<Uri>()
-    private var thumb: Uri? = null
-    private var busy = false
+    private lateinit var web: WebView
+    private lateinit var panel: ScrollView
     private lateinit var column: LinearLayout
+    private var pending = emptyList<Uri>()
+    private var target = ""
+    private var manual: ValueCallback<Array<Uri>>? = null
 
-    private val pickVideos = registerForActivityResult(GetMultipleContents()) { list ->
-        if (list.isNotEmpty()) { videos.clear(); videos.addAll(list); videoLabel.text = list.joinToString("\n") { name(it) } }
+    private val videos = registerForActivityResult(GetMultipleContents()) { list ->
+        if (list.isEmpty()) return@registerForActivityResult
+        if (target == "#rdm_upv_more" || list.size == 1) give(list)
+        else {
+            give(list.take(1))
+            web.postDelayed({ target = "#rdm_upv_more"; give(list.drop(1)) }, 2000)
+        }
     }
-    private val pickThumb = registerForActivityResult(GetContent()) {
-        thumb = it; thumbLabel.text = it?.let(::name) ?: "Chosen automatically"
+    private val image = registerForActivityResult(GetContent()) { if (it != null) give(listOf(it)) }
+    private val other = registerForActivityResult(GetContent()) {
+        manual?.onReceiveValue(if (it == null) null else arrayOf(it)); manual = null
     }
-    private lateinit var videoLabel: TextView
-    private lateinit var thumbLabel: TextView
-    private lateinit var status: TextView
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val root = FrameLayout(this).apply { fitsSystemWindows = true }
+        web = WebView(this)
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 32, 32, 96) }
-        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(column) })
+        panel = ScrollView(this).apply { setBackgroundColor(Color.rgb(16, 16, 18)); addView(column) }
+        val toggle = Button(this).apply { text = "Show website / app" }
+        toggle.setOnClickListener { panel.visibility = if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(web); root.addView(panel)
+        screen.addView(toggle)
+        screen.addView(root, LinearLayout.LayoutParams(-1, 0, 1f))
+        screen.fitsSystemWindows = true
+        setContentView(screen)
 
-        label("Upload video\nMP4, MOV, WEBM or MKV · at least 720p")
-        button("Choose video (select several for more versions)") { pickVideos.launch("video/*") }
-        videoLabel = label("No file chosen")
-        val title = input("Title", 85)
-        val description = input("Description (optional)", 2000)
-        val artists = picker("Artist", "models_json.php", 10, false)
-        val categories = picker("Categories (optional)", "categories_json.php", 3, false)
-        val tags = picker("Tags (at least 5)", "tags_json.php", 100, true)
-        button("Upload a thumbnail (JPG, optional)") { pickThumb.launch("image/jpeg") }
-        thumbLabel = label("Chosen automatically")
-        button("Upload rules") {
-            AlertDialog.Builder(this).setMessage(RULES).setPositiveButton("OK", null).show()
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.userAgentString = Http.USER_AGENT
+        web.keepScreenOn = true
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+                request.isForMainFrame && request.url.host?.endsWith("rule34video.com") != true
         }
-        val agree = CheckBox(this).apply { text = "I have read the upload rules and this video follows them." }
-        column.addView(agree)
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        column.addView(bar)
-        status = label("")
-        lateinit var submit: Button
-        submit = button("Submit for review") {
-            val problem = when {
-                videos.isEmpty() -> "Choose a video"
-                title.text.isBlank() -> "Enter a title"
-                tags.size < 5 -> "Add at least 5 tags"
-                !agree.isChecked -> "Accept the upload rules"
-                else -> null
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                if (pending.isNotEmpty()) { callback.onReceiveValue(pending.toTypedArray()); pending = emptyList() }
+                else { manual = callback; other.launch("*/*") }
+                return true
             }
-            if (problem != null) { status.text = problem; return@button }
-            busy = true; submit.isEnabled = false; column.keepScreenOn = true
-            lifecycleScope.launch {
-                var done = 0
-                try {
-                    for (video in videos.toList()) {
-                        val file = name(video)
-                        val hash = UUID.randomUUID().toString().replace("-", "")
-                        status.text = "Uploading $file (${done + 1}/${videos.size})"
-                        send({ form().addFormDataPart("action", "upload_file")
-                            .addFormDataPart("upload_option", "file").addFormDataPart("filename", hash)
-                            .addFormDataPart("content", file, body(video) { p -> runOnUiThread { bar.progress = p } }).build() })
-                        status.text = "Sending details"
-                        send({ form().apply {
-                            addFormDataPart("action", "add_new_complete")
-                            addFormDataPart("file", file); addFormDataPart("file_hash", hash)
-                            addFormDataPart("title", title.text.toString().trim())
-                            addFormDataPart("description", description.text.toString().trim())
-                            addFormDataPart("is_private", "0")
-                            artists.keys.forEach { addFormDataPart("model_ids[]", it) }
-                            categories.keys.forEach { addFormDataPart("category_ids[]", it) }
-                            tags.keys.filter { !it.startsWith("new:") }.forEach { addFormDataPart("tag_ids[]", it) }
-                            addFormDataPart("tags", tags.filterKeys { it.startsWith("new:") }.values.joinToString(","))
-                            thumb?.let { addFormDataPart("screenshot", "thumb.jpg", body(it) {}) }
-                        }.build() })
-                        done++
-                        videos.remove(video)
-                    }
-                    status.text = "Submitted. A moderator usually checks it within 24 hours."
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    status.text = "Failed after $done video(s): ${e.message}"
-                    submit.isEnabled = true
+        }
+        web.loadUrl("${Http.SITE}upload-video/")
+
+        button("Choose video") { target = "#file_wrap"; videos.launch("video/*") }
+        button("Start upload") { js("document.querySelector('[data-rdm-upload-start]').click()") }
+        val status = label("Loading the website…")
+        field("Title", "#edit_video_title")
+        field("Description (optional)", "#edit_video_description")
+        picker("Artist", "#edit_video_models")
+        picker("Categories", "#edit_video_categories")
+        picker("Tags (at least 5)", "#edit_video_tags")
+        button("Add another version") { target = "#rdm_upv_more"; videos.launch("video/*") }
+        button("Upload a thumbnail") { target = "#edit_video_screenshot"; image.launch("image/jpeg") }
+        button("I have read the upload rules and this video follows them") {
+            js("document.querySelector('#rdm_upload_agree').click()")
+        }
+        button("Submit for review") {
+            js("(function(){var b=document.querySelector('#video_info_form input[type=submit]');if(b.disabled)return 'Not ready: finish the upload and accept the rules';b.click();return 'Submitted to the page'})()") {
+                Toast.makeText(this, it, Toast.LENGTH_LONG).show()
+            }
+        }
+        // Mirrors whatever the website is showing: progress, errors and the agreement state
+        lifecycleScope.launch {
+            while (isActive) {
+                delay(1000)
+                js("(function(){var f=document.querySelector('[data-rdm-upload-file]');if(!f)return 'Upload form not found. Tap Show website and check you are logged in.';var a=document.querySelector('#rdm_upload_agree');return (a&&a.checked?'✓ Rules accepted\\n':'')+f.parentElement.innerText.slice(0,500)})()") {
+                    status.text = it
                 }
-                busy = false; column.keepScreenOn = false
             }
         }
+    }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (!busy) finish() else AlertDialog.Builder(this@UploadActivity)
-                    .setMessage("Cancel the upload?")
-                    .setPositiveButton("Cancel upload") { _, _ -> finish() }
-                    .setNegativeButton("Stay", null).show()
+    /** A page only opens its file picker after a real touch, so put a button under one. */
+    private fun give(files: List<Uri>) {
+        pending = files
+        js("(function(){var b=document.createElement('div');b.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647';b.onclick=function(e){e.stopPropagation();b.remove();document.querySelector('$target').click()};document.body.appendChild(b)})()") {
+            web.postDelayed({
+                val time = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(time, time + if (action == MotionEvent.ACTION_UP) 50 else 0, action, 30f, 30f, 0)
+                    web.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+            }, 400)
+        }
+    }
+
+    private fun js(code: String, result: (String) -> Unit = {}) =
+        web.evaluateJavascript(code) { result(JSONTokener(it).nextValue().toString()) }
+
+    private fun field(name: String, selector: String) {
+        val input = EditText(this).apply { hint = name; column.addView(this) }
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable) {
+                js("(function(){var e=document.querySelector('$selector');if(!e)return;e.value=${JSONObject.quote(s.toString())};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()")
             }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
     }
 
-    private fun label(value: String) = TextView(this).apply { text = value; setPadding(0, 24, 0, 8); column.addView(this) }
+    /** Types into the website's own search box and offers its results here. */
+    private fun picker(name: String, selector: String) {
+        label(name)
+        val input = EditText(this).apply { hint = "Type at least 2 letters"; column.addView(this) }
+        val chosen = label("None")
+        fun refresh() = js("jQuery('$selector').find('option:selected').map(function(){return jQuery(this).text()}).get().join(', ')") {
+            chosen.text = it.ifEmpty { "None" }
+        }
+        button("Search $name") {
+            val q = JSONObject.quote(input.text.toString().trim())
+            js("(function(){var s=jQuery('$selector');s.select2('open');var d=s.data('select2');var f=d.selection.\$search||d.dropdown.\$search;f.val($q).trigger('input').trigger('keyup')})()")
+            web.postDelayed({
+                js("JSON.stringify(jQuery('.select2-results__option[aria-selected]').map(function(){return this.textContent}).get())") { json ->
+                    val found = runCatching { JSONArray(json) }.getOrDefault(JSONArray())
+                    val names = Array(found.length()) { found.getString(it) }
+                    if (names.isEmpty()) Toast.makeText(this, "No results yet, try again", Toast.LENGTH_SHORT).show()
+                    else AlertDialog.Builder(this).setTitle(name).setItems(names) { _, i ->
+                        js("jQuery('.select2-results__option[aria-selected]').eq($i).trigger('mouseup')") {
+                            input.setText(""); refresh()
+                        }
+                    }.show()
+                }
+            }, 2000)
+        }
+        button("Remove last from $name") {
+            js("(function(){var s=jQuery('$selector');s.find('option:selected').last().prop('selected',false);s.trigger('change')})()") { refresh() }
+        }
+    }
+
+    private fun label(value: String) = TextView(this).apply {
+        text = value; setTextColor(Color.WHITE); setPadding(0, 24, 0, 8); column.addView(this)
+    }
     private fun button(value: String, click: () -> Unit) =
         Button(this).apply { text = value; setOnClickListener { click() }; column.addView(this) }
-    private fun input(hintText: String, max: Int) = EditText(this).apply {
-        hint = hintText; filters = arrayOf(InputFilter.LengthFilter(max)); column.addView(this)
-    }
 
-    /** Search the site's list, tap a result to add it, tap the chosen line to remove. */
-    private fun picker(title: String, path: String, max: Int, allowNew: Boolean): LinkedHashMap<String, String> {
-        val chosen = LinkedHashMap<String, String>()
-        label(title)
-        val shown = label("None")
-        fun refresh() { shown.text = if (chosen.isEmpty()) "None" else chosen.values.joinToString(", ") + "  ✕" }
-        shown.setOnClickListener {
-            val keys = chosen.keys.toList()
-            AlertDialog.Builder(this).setTitle("Remove")
-                .setItems(chosen.values.toTypedArray()) { _, i -> chosen.remove(keys[i]); refresh() }.show()
-        }
-        val query = input("Type to search", 100)
-        button("Search $title") {
-            val q = query.text.toString().trim()
-            if (q.length < 2) return@button
-            lifecycleScope.launch {
-                val found = try { search(path, q) } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { status.text = "Search failed: ${e.message}"; emptyList() }
-                val all = if (allowNew) found + ("new:$q" to q) else found
-                if (all.isEmpty()) { Toast.makeText(this@UploadActivity, "Nothing found", Toast.LENGTH_SHORT).show(); return@launch }
-                AlertDialog.Builder(this@UploadActivity)
-                    .setItems(all.map { if (it.first.startsWith("new:")) "Add \"${it.second}\"" else it.second }.toTypedArray()) { _, i ->
-                        if (chosen.size < max) { chosen[all[i].first] = all[i].second; query.setText(""); refresh() }
-                    }.show()
-            }
-        }
-        return chosen
-    }
-
-    private suspend fun search(path: String, q: String): List<Pair<String, String>> = withContext(Dispatchers.IO) {
-        val address = "${Http.SITE}$path?q=${Uri.encode(q)}&term=${Uri.encode(q)}"
-        client.newCall(request(address).build()).execute().use { response ->
-            val text = response.body!!.string().trim()
-            val list = if (text.startsWith("[")) JSONArray(text)
-            else JSONObject(text).let { it.optJSONArray("results") ?: it.optJSONArray("items") ?: JSONArray() }
-            (0 until list.length()).mapNotNull { list.optJSONObject(it) }
-                .map { it.optString("id") to it.optString("text").ifEmpty { it.optString("title") } }
-        }
-    }
-
-    private fun request(address: String) = Request.Builder().url(address)
-        .header("User-Agent", Http.USER_AGENT).header("Referer", url)
-        .header("X-Requested-With", "XMLHttpRequest")
-
-    private fun form() = MultipartBody.Builder().setType(MultipartBody.FORM)
-        .addFormDataPart("mode", "async").addFormDataPart("format", "json")
-
-    private suspend fun send(make: () -> RequestBody) = withContext(Dispatchers.IO) {
-        client.newCall(request(url).post(make()).build()).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            val answer = runCatching { JSONObject(text) }.getOrNull()
-            if (answer?.optString("status") != "success") {
-                val error = answer?.optJSONArray("errors")?.optJSONObject(0)
-                error("HTTP ${response.code} " + (error?.toString() ?: text.take(200)))
-            }
-        }
-    }
-
-    private fun name(uri: Uri) = contentResolver.query(uri, null, null, null, null)?.use {
-        if (it.moveToFirst()) it.getString(it.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)) else null
-    } ?: "video.mp4"
-
-    private fun body(uri: Uri, progress: (Int) -> Unit) = object : RequestBody() {
-        val size = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-        override fun contentType() = contentResolver.getType(uri)?.toMediaTypeOrNull()
-        override fun contentLength() = size
-        override fun writeTo(sink: BufferedSink) {
-            contentResolver.openInputStream(uri)!!.source().use { source ->
-                var sent = 0L
-                while (true) {
-                    val read = source.read(sink.buffer, 65536L)
-                    if (read < 0) break
-                    sink.emitCompleteSegments()
-                    sent += read
-                    if (size > 0) progress((sent * 100 / size).toInt())
-                }
-            }
-        }
-    }
-
-    private companion object {
-        const val RULES = "• Only videos you made or may use.\n• The whole video is the original artist's work.\n• No picture-only slideshows.\n• At most 2 versions back to back.\n• No third-party watermarks.\n• No 360p or very poor quality.\n• Add tags.\n• Name unlisted artists in the description.\n• No studio 2D hentai or PMV/HMV of it.\n• Titles, tags and categories in English.\n• No trailers or paid-content ads (verified artists excepted).\n• No AI-generated videos.\n• Staff may remove any video."
+    override fun onDestroy() {
+        web.destroy()
+        super.onDestroy()
     }
 }
