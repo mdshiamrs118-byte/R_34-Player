@@ -15,6 +15,8 @@ import com.example.rule34video.data.VideoRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -22,6 +24,7 @@ class UploadsActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private var path = "my/videos/"
     private var job: Job? = null
+    private val checks = Semaphore(3)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,8 +118,15 @@ class UploadsActivity : AppCompatActivity() {
         row.select(".ma-row__note").forEach { text.label(it.text(), 12f, MUTED) }
         val actions = card.box(row = true)
         actions.gravity = Gravity.END
-        if (badge == "LIVE") actions.pill("Stats", CHIP, 1f) {
+        val stats = actions.pill("Stats", CHIP, 1f) {
             startActivity(Intent(this, StatsActivity::class.java).putExtra("id", id))
+        }
+        if (badge != "LIVE") {
+            // Preview or moderation videos only sometimes have stats, so ask the website
+            stats.visibility = View.GONE
+            lifecycleScope.launch {
+                if (hasStats(id)) stats.visibility = View.VISIBLE
+            }
         }
         if (badge != "PROCESSING") {
             actions.pill("Edit", CHIP, 1f) {
@@ -127,6 +137,17 @@ class UploadsActivity : AppCompatActivity() {
             dialog("Delete $title?").setMessage("This removes it from the site.")
                 .setPositiveButton("Delete") { _, _ -> delete(id) }
                 .setNegativeButton("Cancel", null).show()
+        }
+    }
+
+    private suspend fun hasStats(id: String): Boolean = checks.withPermit {
+        try {
+            val html = VideoRepository().html("${Http.SITE}my/stats/$id/?period=all")
+            Jsoup.parse(html).selectFirst(".vs-tiles") != null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
         }
     }
 
