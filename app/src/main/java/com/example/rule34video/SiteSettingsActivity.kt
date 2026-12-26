@@ -42,8 +42,8 @@ class SiteSettingsActivity : AppCompatActivity() {
                 column, "Content filters", "my/settings/filters/", "form[data-rdm-profile-form=filters]", ::filters
             )
             "privacy" -> section(column, "Privacy", "my/settings/?tab=privacy", "form[data-rd-people-listed]", ::privacy)
-            "notifications" -> panel(column, "Notifications", ::notifications)
-            "foryou" -> panel(column, "For you", ::forYou)
+            "notifications" -> panel(column, "Notifications") { notifications(it) }
+            "foryou" -> panel(column, "For you") { forYou(it) }
             else -> finish()
         }
     }
@@ -97,7 +97,7 @@ class SiteSettingsActivity : AppCompatActivity() {
     private suspend fun notifications(parent: LinearLayout) {
         val state = Preferences.history()
         if (state.optInt("logged_in") != 1) return text(parent, "Log in first to change these.")
-        val reload = { panel(parent, "Notifications", ::notifications) }
+        val reload = { panel(parent, "Notifications") { notifications(it) } }
         toggle(
             parent, "Watch history", "Keep a list of the videos you watch on the site.",
             state.optInt("paused") == 0
@@ -112,7 +112,7 @@ class SiteSettingsActivity : AppCompatActivity() {
         val state = Preferences.forYou()
         val settings = state.getJSONObject("settings")
         val token = state.getString("token")
-        val reload = { panel(parent, "For you", ::forYou) }
+        val reload = { panel(parent, "For you") { forYou(it) } }
         fun option(key: String, label: String, help: String) =
             toggle(parent, label, help, settings.optInt(key) == 1) { on ->
                 run(reload) { Preferences.setForYou(key, on, token) }
