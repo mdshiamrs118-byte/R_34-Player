@@ -177,6 +177,7 @@ class MainActivity : AppCompatActivity() {
                     Intent(this, SiteSettingsActivity::class.java)
                         .putExtra(SiteSettingsActivity.EXTRA_PAGE, path.removePrefix("page:"))
                 )
+                else if (path == "my/playlists/") startActivity(Intent(this, PlaylistsActivity::class.java))
                 else if (path == "my/videos/") startActivity(Intent(this, UploadsActivity::class.java))
                 else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
                 else WebActivity.open(this, Http.SITE + path)

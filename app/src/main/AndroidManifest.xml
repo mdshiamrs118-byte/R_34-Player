@@ -36,5 +36,6 @@
         <activity android:name=".ProfileActivity" android:exported="false" />
         <activity android:name=".MembersActivity" android:exported="false" />
         <activity android:name=".SiteSettingsActivity" android:exported="false" />
+        <activity android:name=".PlaylistsActivity" />
     </application>
 </manifest>
