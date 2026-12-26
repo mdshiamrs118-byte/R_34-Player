@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.rule34video.data.Account
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.example.rule34video.data.Http
 import com.example.rule34video.data.VideoRepository
 import kotlinx.coroutines.CancellationException
@@ -113,6 +114,14 @@ class ProfileActivity : AppCompatActivity() {
                 type == "hidden" || type == "submit" || type == "button" -> {
                     if (type == "hidden") values.add(name to { field.attr("value") })
                 }
+                name == "avatar_delete" || name == "cover_delete" -> {
+                    val remove = SwitchMaterial(this).apply {
+                        text = if (name == "avatar_delete") "Remove the picture" else "Remove the cover"
+                        setTextColor(-1)
+                    }
+                    column.addView(remove)
+                    values.add(name to { if (remove.isChecked) field.attr("value").ifEmpty { "1" } else "" })
+                }
                 type == "checkbox" || type == "radio" -> {
                     if (field.hasAttr("checked")) values.add(name to { field.attr("value").ifEmpty { "1" } })
                 }
@@ -154,7 +163,7 @@ class ProfileActivity : AppCompatActivity() {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             val sent = values.map { it.first to it.second() }.toMutableList()
             if (sent.none { it.first == "action" }) sent.add("action" to "change_profile")
-            sent.removeAll { it.first == "mode" || it.first == "format" }
+            sent.removeAll { it.first == "mode" || it.first == "format" || (it.first.endsWith("_delete") && it.second.isEmpty()) }
             for ((name, value) in sent + listOf("mode" to "async", "format" to "json")) {
                 body.addFormDataPart(name, value)
             }

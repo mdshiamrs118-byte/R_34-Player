@@ -157,10 +157,11 @@ class MainActivity : AppCompatActivity() {
             "◷  Watch later" to "my/favourites/videos-watch-later/", "↺  History" to "my/history/",
             "☰  Playlists" to "my/playlists/", "▶  My videos" to "my/videos/")
         group(rows, "Social", "◉  Subscriptions" to "my/subscriptions/", "✉  Messages" to "my/messages/")
-        group(rows, "Account", "✎  Edit profile" to "my/settings/profile/",
-            "⚙  Password, privacy and filters" to "site-settings",
-            "☷  Notifications and For you" to "my/settings/?tab=foryou",
-            "→  Log in" to "my/", "⏻  Log out" to "logout/")
+        group(rows, "Settings", "✎  Profile" to "my/settings/profile/",
+            "⚿  Account and password" to "page:account", "⊘  Content filters" to "page:filters",
+            "♪  Notifications" to "page:notifications", "★  For you" to "page:foryou",
+            "◐  Privacy" to "page:privacy")
+        group(rows, "Session", "→  Log in" to "my/", "⏻  Log out" to "logout/")
     }
 
     private fun group(parent: LinearLayout, title: String, vararg items: Pair<String, String>) {
@@ -172,7 +173,10 @@ class MainActivity : AppCompatActivity() {
             row.setOnClickListener {
                 val name = label.substringAfter("  ")
                 if (path == "my/settings/profile/") startActivity(Intent(this, ProfileActivity::class.java))
-                else if (path == "site-settings") startActivity(Intent(this, SiteSettingsActivity::class.java))
+                else if (path.startsWith("page:")) startActivity(
+                    Intent(this, SiteSettingsActivity::class.java)
+                        .putExtra(SiteSettingsActivity.EXTRA_PAGE, path.removePrefix("page:"))
+                )
                 else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
                 else WebActivity.open(this, Http.SITE + path)
             }

@@ -1,6 +1,11 @@
 package com.example.rule34video
 
 import android.os.Bundle
+import okhttp3.MultipartBody
+import okhttp3.FormBody
+import com.example.rule34video.data.Preferences
+import com.example.rule34video.data.Http
+import com.example.rule34video.data.Account
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
@@ -21,7 +26,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Account, password, privacy and content filter settings. */
+/** One settings page; which one comes from the intent. */
 class SiteSettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,9 +36,97 @@ class SiteSettingsActivity : AppCompatActivity() {
             fitsSystemWindows = true
             addView(column)
         })
-        section(column, "Account and password", "my/settings/", "#rdm-account-form", ::account)
-        section(column, "Privacy", "my/settings/?tab=privacy", "form[data-rd-people-listed]", ::privacy)
-        section(column, "Hidden from your lists", "my/settings/filters/", "form[data-rdm-profile-form=filters]", ::filters)
+        when (intent.getStringExtra(EXTRA_PAGE)) {
+            "account" -> section(column, "Account and password", "my/settings/", "#rdm-account-form", ::account)
+            "filters" -> section(
+                column, "Content filters", "my/settings/filters/", "form[data-rdm-profile-form=filters]", ::filters
+            )
+            "privacy" -> section(column, "Privacy", "my/settings/?tab=privacy", "form[data-rd-people-listed]", ::privacy)
+            "notifications" -> panel(column, "Notifications", ::notifications)
+            "foryou" -> panel(column, "For you", ::forYou)
+            else -> finish()
+        }
+    }
+
+    companion object {
+        const val EXTRA_PAGE = "page"
+    }
+
+    /** A page filled from the site's data, rebuilt after every change so it shows what was kept. */
+    private fun panel(parent: LinearLayout, title: String, build: suspend (LinearLayout) -> Unit) {
+        parent.removeAllViews()
+        text(parent, title, true)
+        lifecycleScope.launch {
+            try {
+                build(parent)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                text(parent, "Could not load. Check that you're logged in. (${e.message})")
+                button(parent, "Retry") { panel(parent, title, build) }
+            }
+        }
+    }
+
+    private fun toggle(parent: LinearLayout, label: String, help: String, on: Boolean, change: (Boolean) -> Unit) {
+        parent.addView(SwitchMaterial(this).apply {
+            text = label
+            textSize = 15f
+            setTextColor(-1)
+            isChecked = on
+            setPadding(0, 32, 0, 0)
+            setOnCheckedChangeListener { _, checked -> change(checked) }
+        }, LinearLayout.LayoutParams(-1, -2))
+        text(parent, help)
+    }
+
+    private fun run(after: () -> Unit, action: suspend () -> Unit) {
+        lifecycleScope.launch {
+            try {
+                action()
+                toast("Saved")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast("Not saved: ${e.message}")
+            }
+            after()
+        }
+    }
+
+    private suspend fun notifications(parent: LinearLayout) {
+        val state = Preferences.history()
+        if (state.optInt("logged_in") != 1) return text(parent, "Log in first to change these.")
+        val reload = { panel(parent, "Notifications", ::notifications) }
+        toggle(
+            parent, "Watch history", "Keep a list of the videos you watch on the site.",
+            state.optInt("paused") == 0
+        ) { on ->
+            run(reload) {
+                Preferences.setHistoryPaused(!on, state.getInt("revision"), state.getString("csrf_token"))
+            }
+        }
+    }
+
+    private suspend fun forYou(parent: LinearLayout) {
+        val state = Preferences.forYou()
+        val settings = state.getJSONObject("settings")
+        val token = state.getString("token")
+        val reload = { panel(parent, "For you", ::forYou) }
+        fun option(key: String, label: String, help: String) =
+            toggle(parent, label, help, settings.optInt(key) == 1) { on ->
+                run(reload) { Preferences.setForYou(key, on, token) }
+            }
+        option("use_history", "Use my watch history", "What you watch shapes your For you page. Turning it off deletes what was kept.")
+        option("show_home", "Show “Recommended for you” on the homepage", "One row above Newest on the website.")
+        option("paused", "Pause For you", "Hides your picks until you turn it back on.")
+        button(parent, "Reset my taste") {
+            AlertDialog.Builder(this)
+                .setTitle("Forget what For you has learned?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Reset") { _, _ -> run(reload) { Preferences.resetForYou(token) } }
+                .show()
+        }
     }
 
     private fun column(owner: AppCompatActivity) = LinearLayout(owner).apply {
@@ -156,16 +249,18 @@ class SiteSettingsActivity : AppCompatActivity() {
     }
 
     private fun privacy(card: LinearLayout, form: SiteForm) {
-        val toggle = SwitchMaterial(this).apply {
-            text = "Show me in community lists"
-            setTextColor(-1)
-            isChecked = form.switchOn
-            setOnCheckedChangeListener { _, checked ->
-                form.fields["listed"] = if (checked) "1" else "0"
-                save(form, "my/settings/?tab=privacy", "form[data-rd-people-listed]") { it.switchOn == checked }
+        toggle(
+            card, "Show me in community lists",
+            "Lists you on the Community page, in Find people and in name search.", form.switchOn
+        ) { checked ->
+            lifecycleScope.launch {
+                val token = form.fields["rd_csrf"].orEmpty()
+                val body = FormBody.Builder().add("action", "rd_people_listed").add("rd_csrf", token)
+                    .add("listed", if (checked) "1" else "0").build()
+                val error = Account.post("${Http.SITE}my/settings/?tab=privacy", body).error
+                toast(error ?: "Saved")
             }
         }
-        card.addView(toggle, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun filters(card: LinearLayout, form: SiteForm) {
@@ -175,10 +270,14 @@ class SiteSettingsActivity : AppCompatActivity() {
         val uploaders = input(card, "Uploaders (member IDs, separated by commas)", form.fields["custom8"].orEmpty(), 0)
         button(card, "Save filters") {
             form.fields["custom8"] = uploaders.text.toString().trim()
+            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             val sent = LinkedHashMap(form.fields)
-            save(form, "my/settings/filters/", "form[data-rdm-profile-form=filters]") { after ->
-                listOf("custom2", "custom8", "custom11", "custom13")
-                    .all { after.fields[it].orEmpty() == sent[it].orEmpty() }
+            sent["action"] = "change_profile"
+            sent["mode"] = "async"
+            sent["format"] = "json"
+            sent.forEach { (name, value) -> body.addFormDataPart(name, value) }
+            lifecycleScope.launch {
+                toast(Account.post("${Http.SITE}edit-profile/", body.build()).error ?: "Saved")
             }
         }
     }
