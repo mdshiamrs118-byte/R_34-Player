@@ -299,6 +299,10 @@ class UploadActivity : AppCompatActivity() {
                 box.setText(""); results.removeAllViews(); refresh()
             }
         }
+        fun offerNew(typed: String) {
+            val word = typed.trim()
+            if (selector == "#edit_video_tags" && word.length >= 2) results.pill("＋ Add new tag \"$word\"", CHIP) { add(word, word) }
+        }
         /* Waits for the answer, which arrives after the page's own request finishes. */
         fun poll(typed: String, tries: Int) {
             if (box.text.toString() != typed) return
@@ -321,10 +325,6 @@ class UploadActivity : AppCompatActivity() {
             }
         }
         refreshers.add { refresh() }
-        fun offerNew(typed: String) {
-            val word = typed.trim()
-            if (selector == "#edit_video_tags" && word.length >= 2) results.pill("＋ Add new tag \"$word\"", CHIP) { add(word, word) }
-        }
         val search = Runnable {
             val typed = box.text.toString()
             results.removeAllViews()
