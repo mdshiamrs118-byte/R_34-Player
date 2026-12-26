@@ -115,8 +115,10 @@ class UploadsActivity : AppCompatActivity() {
         row.select(".ma-row__note").forEach { text.label(it.text(), 12f, MUTED) }
         val actions = card.box(row = true)
         actions.gravity = Gravity.END
+        if (badge == "LIVE") actions.pill("Stats", CHIP, 1f) {
+            startActivity(Intent(this, StatsActivity::class.java).putExtra("id", id))
+        }
         if (badge != "PROCESSING") {
-            actions.pill("Stats", CHIP, 1f) { open(row, "Stats") }
             actions.pill("Edit", CHIP, 1f) { open(row, "Edit") }
         }
         actions.pill("🗑") {
