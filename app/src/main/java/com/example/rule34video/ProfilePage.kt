@@ -39,10 +39,9 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         private set
 
     init {
-        val title = settings.label("← Settings", 18f, Color.BLACK, true)
+        val title = settings.backRow("Settings") { showSettings(false) }
         settings.removeView(title)
         settings.addView(title, 0)
-        title.setOnClickListener { showSettings(false) }
         rows(settings, listOf("Profile", "Account and password", "Content filters",
             "Notifications", "For you", "Privacy"))
     }
@@ -155,7 +154,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         }
     }
 
-    private fun menu() {
+    fun menu() {
         val dialog = Dialog(activity)
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -206,7 +205,8 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             if (path in AccountActivity.LISTS) AccountActivity.open(activity, item, path)
             else WebActivity.open(activity, Http.SITE + path)
         when (item) {
-            "Uploads" -> start(UploadsActivity::class.java)
+            "Uploads" -> activity.startActivity(Intent(activity, UploadsActivity::class.java)
+                .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
             "Upload video" -> start(UploadActivity::class.java)
             "Playlists" -> start(PlaylistsActivity::class.java)
             "Messages" -> start(MessagesActivity::class.java)

@@ -74,7 +74,7 @@ class PlaylistsActivity : AppCompatActivity() {
         if (id == null) {
             column.label("Playlists (${rows.size})", 20f, bold = true)
         } else {
-            column.label("←   Playlists", 16f, MUTED, true).setOnClickListener { finish() }
+            column.backRow("Playlists") { finish() }
             val name = info?.selectFirst("h1")?.text().orEmpty()
             rows.firstOrNull()?.let { image(column, it, -1, 200) }
             column.label(name, 20f, bold = true)

@@ -61,3 +61,16 @@ fun ViewGroup.field(hintText: String): EditText = EditText(context).also {
     val p = context.dp(12); it.setPadding(p, p, p, p)
     addView(it, LinearLayout.LayoutParams(-1, -2))
 }
+
+fun ViewGroup.backButton(click: () -> Unit): android.view.View = android.view.View(context).also {
+    it.setBackgroundResource(R.drawable.back_box)
+    it.contentDescription = "Back"
+    it.setOnClickListener { click() }
+    addView(it, android.view.ViewGroup.MarginLayoutParams(context.dp(32), context.dp(32)))
+}
+
+/** Back button with a title beside it. */
+fun ViewGroup.backRow(title: String, click: () -> Unit): LinearLayout = box(row = true).also {
+    it.backButton(click)
+    it.label("   $title", 18f, Color.BLACK, true)
+}

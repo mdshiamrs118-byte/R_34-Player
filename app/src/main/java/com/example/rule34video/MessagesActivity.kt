@@ -67,7 +67,7 @@ class MessagesActivity : AppCompatActivity() {
 
     private fun chatScreen(root: LinearLayout) {
         val head = top.box(CARD, row = true)
-        head.pill("←") { finish() }
+        head.backButton { finish() }
         head.label(intent.getStringExtra("name").orEmpty() + "\nView profile", 15f, bold = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) }
             setOnClickListener { WebActivity.open(this@MessagesActivity, "${Http.SITE}members/$userId/") }

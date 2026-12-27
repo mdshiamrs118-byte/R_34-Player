@@ -151,6 +151,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         val wanted = intent.getIntExtra(EXTRA_TAB, 0)
         if (wanted != 0) select(wanted)
+        if (intent.getBooleanExtra("menu", false)) profile.menu()
     }
 
     private fun onNav(id: Int) {

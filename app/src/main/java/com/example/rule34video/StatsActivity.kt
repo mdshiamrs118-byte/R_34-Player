@@ -37,7 +37,7 @@ class StatsActivity : AppCompatActivity() {
     private fun load() {
         job?.cancel()
         column.removeAllViews()
-        column.label("←   Stats", 18f, bold = true).setOnClickListener { finish() }
+        column.backRow("Stats") { finish() }
         val message = column.label("Loading…", 12f, MUTED)
         job = lifecycleScope.launch {
             try {

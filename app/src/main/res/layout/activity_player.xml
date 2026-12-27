@@ -10,7 +10,7 @@
             android:id="@+id/playerView" app:played_color="#E8143A" app:scrubber_color="#E8143A"
             android:layout_width="match_parent" android:layout_height="match_parent" />
 <LinearLayout android:id="@+id/topIcons" android:layout_width="match_parent" android:layout_height="wrap_content">
-<ImageView android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:src="@drawable/ic_back" android:contentDescription="Back" />
+<ImageView android:id="@+id/btnBack" android:layout_width="32dp" android:layout_height="32dp" android:layout_margin="10dp" android:background="@drawable/back_box" android:contentDescription="Back" />
 <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
 <ImageView android:id="@+id/btnSearch" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:src="@drawable/ic_search" android:contentDescription="Search" />
 </LinearLayout>

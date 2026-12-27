@@ -51,7 +51,7 @@ class AuthActivity : AppCompatActivity() {
         path = next
         round++
         column.removeAllViews()
-        column.label("←   Back", 14f, MUTED).setOnClickListener { if (path == "login/") finish() else load("login/") }
+        column.backRow("Back") { if (path == "login/") finish() else load("login/") }
         column.label(when (path) {
             "signup/" -> "Create your free account"
             "reset-password/" -> "Reset your password"
