@@ -95,22 +95,30 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
 
     private fun render() {
         box.removeAllViews()
+        box.setPadding(activity.dp(10), activity.dp(4), activity.dp(10), activity.dp(16))
         // Cover picture behind, with the gradient showing if it can't load
         val frame = FrameLayout(activity)
         frame.background = shape(intArrayOf(Color.parseColor("#FF5CA8"), Color.parseColor("#5CE1E6")), 12)
         frame.clipToOutline = true
-        box.addView(frame, LinearLayout.LayoutParams(-1, activity.dp(140)))
+        box.addView(frame, LinearLayout.LayoutParams(-1, activity.dp(108)))
         val picture = ImageView(activity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         frame.addView(picture, FrameLayout.LayoutParams(-1, -1))
         if (cover.isNotEmpty()) Glide.with(activity).load(source(cover)).into(picture)
         frame.foreground = shape(intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT), 12)
         val banner = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
-        frame.addView(banner, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        frame.addView(banner, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
         val pad = activity.dp(10)
         banner.setPadding(pad, pad, pad, pad)
-        banner.pill("←", CARD) { back() }
+        val arrow = View(activity)
+        arrow.setBackgroundResource(R.drawable.back_box)
+        arrow.contentDescription = "Back"
+        arrow.setOnClickListener { back() }
+        banner.addView(arrow, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)))
         val face = ImageView(activity)
-        banner.addView(face, LinearLayout.LayoutParams(activity.dp(52), activity.dp(52)).apply { marginStart = activity.dp(6) })
+        banner.addView(face, LinearLayout.LayoutParams(activity.dp(68), activity.dp(68)).apply { marginStart = activity.dp(8) })
+        // Black ring around the picture
+        face.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.BLACK) }
+        face.setPadding(activity.dp(3), activity.dp(3), activity.dp(3), activity.dp(3))
         Glide.with(activity).load(if (avatar.isEmpty()) null else source(avatar))
             .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
         val info = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -129,22 +137,20 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         grid.setOnClickListener { menu() }
 
         if (loggedIn) {
-            val row = box.box(row = true, top = 10)
-            val label = subscribers.ifEmpty { "0 Subscribers" }
-            row.pill(label, Color.parseColor("#FF5CA8"), 1f) {
-                if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl)
-            }
-        }
-
-        counts.chunked(2).forEach { pair ->
-            val row = box.box(row = true, top = 10)
-            pair.forEach { (key, value) ->
-                val stat = row.pill("$value\n$key", CARD, 1f) {
-                    val target = listOf("Uploads" to "video", "Favourites" to "fav", "Playlists" to "playlist",
-                        "Subscriptions" to "subscri").firstOrNull { key.contains(it.second, true) }
-                    if (target != null) go(target.first)
+            val number = Regex("""[\d.,]+[KkMm]?""").find(subscribers)?.value ?: "0"
+            (counts + ("Subscribers" to number)).chunked(2).forEach { pair ->
+                val row = box.box(row = true, top = 8)
+                pair.forEachIndexed { column, (key, value) ->
+                    val stat = TextView(activity).apply {
+                        text = "$value\n$key"; textSize = 14f; gravity = Gravity.CENTER
+                        setTextColor(Color.BLACK); typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        background = activity.neo(Color.WHITE, 10)
+                        setPadding(activity.dp(8), activity.dp(10), activity.dp(11), activity.dp(13))
+                    }
+                    row.addView(stat, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                        if (column == 0) marginEnd = activity.dp(8)
+                    })
                 }
-                stat.textSize = 13f
             }
         }
     }
