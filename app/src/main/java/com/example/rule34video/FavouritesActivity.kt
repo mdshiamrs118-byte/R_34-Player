@@ -27,6 +27,8 @@ open class FavouritesActivity : UploadsActivity() {
     protected open val paths: List<Pair<String, String>> get() = listOf("Favourites" to "my/favourites/videos/",
         "Watch later" to "my/favourites/videos-watch-later/", "History" to "my/history/")
     private var path = ""
+    /** True while a subclass tab, not one of the video lists, is showing. */
+    protected var other = false
     private val found = mutableMapOf<String, List<VideoItem>>()
     private val failed = mutableMapOf<String, String>()
     private val loading = mutableSetOf<String>()
@@ -95,15 +97,15 @@ open class FavouritesActivity : UploadsActivity() {
         }
     }
 
-    private fun draw() {
+    protected fun draw() {
         if (!::cards.isInitialized) return
         tabs.removeAllViews()
         paths.forEach { (title, target) ->
             val count = found[target]?.size
-            val on = target == path
+            val on = target == path && !other
             val text = if (count == null || title == "History") title else "$title ($count)"
             val tab = button(text, if (on) RED else Color.WHITE, 9.5f, 8f, 2.5f, if (on) 1.5f else 2.5f) {
-                path = target; draw()
+                path = target; other = false; draw()
             }
             tabs.addView(tab, LinearLayout.LayoutParams(0, dp(33), 1f).apply { marginEnd = dp(4) })
         }
@@ -122,6 +124,10 @@ open class FavouritesActivity : UploadsActivity() {
         }
 
         cards.removeAllViews()
+        if (other) {
+            drawOther(cards, query)
+            return
+        }
         val items = found[path].orEmpty().filter { it.title.contains(query, true) }
         items.forEach { card(it) }
         if (items.isEmpty()) {
@@ -138,6 +144,8 @@ open class FavouritesActivity : UploadsActivity() {
     }
 
     protected open fun extraTabs(row: LinearLayout) {}
+
+    protected open fun drawOther(list: LinearLayout, query: String) {}
 
     private fun card(video: VideoItem) {
         val card = LinearLayout(this).apply {
