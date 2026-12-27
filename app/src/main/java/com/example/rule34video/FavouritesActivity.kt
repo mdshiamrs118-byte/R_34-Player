@@ -142,6 +142,7 @@ class FavouritesActivity : UploadsActivity() {
                 startActivity(Intent(context, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_URL, video.url))
             }
         }
+        card.sink()
         cards.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         val frame = FrameLayout(this).apply {
             background = outline(Color.LTGRAY, 8f, 2.5f)

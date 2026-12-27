@@ -30,6 +30,7 @@ open class UploadsActivity : ScaledActivity() {
     private lateinit var list: LinearLayout
     private var path = "my/videos/"
     private var job: Job? = null
+    protected open val showBanner: Boolean get() = true
     private val checks = Semaphore(3)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +39,7 @@ open class UploadsActivity : ScaledActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(32)) }
         scroll.addView(column)
         setContentView(scroll)
-        banner(column)
+        if (showBanner) banner(column)
         val body = column.box(top = 0)
         body.setPadding(dp(12), dp(8), dp(12), 0)
         body.setPadding(dp(12), dp(12), dp(12), 0)
@@ -134,7 +135,7 @@ open class UploadsActivity : ScaledActivity() {
         row.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
         for ((value, size) in listOf(name to 16f, "Creator" to 11f)) info.label(value, size, bold = true)
             .setShadowLayer(6f, 0f, 0f, android.graphics.Color.WHITE)
-        val grid = View(this).apply { setBackgroundResource(R.drawable.grid_button); contentDescription = "Menu" }
+        val grid = View(this).apply { setBackgroundResource(R.drawable.grid_button); contentDescription = "Menu"; sink() }
         grid.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java).putExtra("menu", true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
@@ -257,14 +258,7 @@ open class UploadsActivity : ScaledActivity() {
         setColor(color); cornerRadius = px(radius); setStroke(px(border).toInt(), android.graphics.Color.BLACK)
     }
 
-    /** The HTML's solid offset shadow, at its exact size. */
-    protected fun hard(color: Int, radius: Float, border: Float, shadow: Float) = LayerDrawable(
-        arrayOf(outline(android.graphics.Color.BLACK, radius, border), outline(color, radius, border))
-    ).apply {
-        val o = px(shadow).toInt()
-        setLayerInset(0, o, o, 0, 0)
-        setLayerInset(1, 0, 0, o, o)
-    }
+    protected fun hard(color: Int, radius: Float, border: Float, shadow: Float) = hardShadow(color, radius, border, shadow)
 
     // Sized in dp like the HTML, so the phone's font size setting can't stretch the layout
     protected fun plain(value: String, size: Float, color: Int = android.graphics.Color.BLACK) = TextView(this).apply {
@@ -283,6 +277,7 @@ open class UploadsActivity : ScaledActivity() {
         background = hard(color, radius, border, shadow)
         setPadding(0, 0, px(shadow).toInt(), px(shadow).toInt())
         setOnClickListener { click() }
+        sink()
     }
 
     private suspend fun hasStats(id: String): Boolean = checks.withPermit {

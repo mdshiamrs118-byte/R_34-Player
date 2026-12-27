@@ -112,6 +112,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         arrow.setBackgroundResource(R.drawable.back_box)
         arrow.contentDescription = "Back"
         arrow.setOnClickListener { back() }
+        arrow.sink()
         banner.addView(arrow, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)))
         val face = ImageView(activity)
         banner.addView(face, LinearLayout.LayoutParams(activity.dp(68), activity.dp(68)).apply { marginStart = activity.dp(8) })
@@ -134,6 +135,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         grid.setBackgroundResource(R.drawable.grid_button)
         grid.contentDescription = "Menu"
         grid.setOnClickListener { menu() }
+        grid.sink()
 
         if (loggedIn) {
             val number = Regex("""[\d.,]+[KkMm]?""").find(subscribers)?.value ?: "0"
@@ -186,6 +188,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             row.background = activity.neo(Color.WHITE)
             row.setPadding(activity.dp(10), activity.dp(8), activity.dp(13), activity.dp(11))
             (row.layoutParams as LinearLayout.LayoutParams).apply { width = -1; topMargin = activity.dp(5) }
+            row.sink()
             row.setOnClickListener {
                 before()
                 // "Profile" means this screen in the menu, and editing the profile inside settings
@@ -208,7 +211,8 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             "Uploads" -> activity.startActivity(Intent(activity, UploadsActivity::class.java)
                 .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
             "Upload video" -> start(UploadActivity::class.java)
-            "Playlists" -> start(PlaylistsActivity::class.java)
+            "Playlists" -> activity.startActivity(Intent(activity, PlaylistsActivity::class.java)
+                .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
             "Messages" -> start(MessagesActivity::class.java)
             "Stats" -> start(StatsActivity::class.java)
             "Log in" -> start(AuthActivity::class.java)

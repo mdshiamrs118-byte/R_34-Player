@@ -17,7 +17,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 /** The playlist list, or one playlist's videos when started with an "id". */
-class PlaylistsActivity : ScaledActivity() {
+class PlaylistsActivity : UploadsActivity() {
     private lateinit var column: LinearLayout
     private var id: String? = null
     private var filter = "All"
@@ -28,16 +28,16 @@ class PlaylistsActivity : ScaledActivity() {
     private var head: Element? = null
     private var job: Job? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    private lateinit var column: LinearLayout
+
+    override val showBanner: Boolean get() = !intent.hasExtra("id")
+
+    override fun build(body: LinearLayout) {
         id = intent.getStringExtra("id")
-        column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(32)) }
-        setContentView(ScrollView(this).apply { fitsSystemWindows = true; setBackgroundColor(BG); addView(column) })
+        column = body
     }
 
-    override fun onResume() { super.onResume(); load() }
-
-    private fun load() {
+    override fun load() {
         job?.cancel()
         picked.clear()
         column.removeAllViews()
@@ -72,7 +72,8 @@ class PlaylistsActivity : ScaledActivity() {
         column.removeAllViews()
         val info = head
         if (id == null) {
-            column.label("Playlists (${rows.size})", 20f, bold = true)
+            val add = button("+ NEW PLAYLIST", ON, 12.5f, 10f, 3f, 4f) { edit(null) }
+            column.addView(add, LinearLayout.LayoutParams(-1, dp(47)))
         } else {
             column.backRow("Playlists") { finish() }
             val name = info?.selectFirst("h1")?.text().orEmpty()
@@ -88,23 +89,36 @@ class PlaylistsActivity : ScaledActivity() {
             actions.pill("Edit", CHIP, 1f) { edit(id) }
             actions.pill("🗑") { delete(listOf(id!!)) }
         }
-        val search = column.field(if (id == null) "🔍  Search your playlists" else "🔍  Search by title")
-        search.setText(query)
-        if (id == null) {
+                if (id == null) {
             val tabs = column.box(row = true)
             for (name in listOf("All", "Public", "Private")) {
                 val count = rows.count { name == "All" || isHidden(it) == (name == "Private") }
-                tabs.pill("$name ($count)", if (filter == name) ON else CHIP, 1f) { filter = name; picked.clear(); draw() }
+                val label = if (name == "All") "All Playlists" else name
+                val on = filter == name
+                val tab = button("$label ($count)", if (on) RED else CARD, 9.5f, 8f, 2.5f, if (on) 1.5f else 2.5f) {
+                    filter = name; picked.clear(); draw()
+                }
+                tabs.addView(tab, LinearLayout.LayoutParams(0, dp(33), 1f).apply { marginEnd = dp(4) })
             }
         }
+        val line = column.box(row = true)
+        val search = line.field(if (id == null) "🔍  Search playlists..." else "🔍  Search by title")
+        search.setText(query)
+        search.background = hard(CARD, 9f, 3f, 3f)
+        search.setSingleLine()
+        search.setPadding(dp(12), 0, dp(12), dp(3))
+        search.layoutParams = LinearLayout.LayoutParams(0, dp(39), 1f)
+        val pick = button("☑", if (selecting) ON else CARD, 13f, 8f, 2.5f, 2.5f) {
+            selecting = !selecting; picked.clear(); draw()
+        }
+        line.addView(pick, LinearLayout.LayoutParams(dp(39), dp(39)).apply { marginStart = dp(6) })
         val bar = column.box(row = true)
-        bar.pill(if (selecting) "Done" else "☑ Select") { selecting = !selecting; picked.clear(); draw() }
         if (selecting) {
             bar.pill(if (id == null) "Delete" else "Remove", RED) {
                 if (picked.isNotEmpty()) { if (id == null) delete(picked.toList()) else remove(picked.toList()) }
             }
             if (id != null) bar.pill("Move") { if (picked.isNotEmpty()) move(picked.toList()) }
-        } else if (id == null) bar.pill("＋ New playlist") { edit(null) }
+        }
 
         val list = column.box(top = 0)
         fun cards() {
@@ -132,14 +146,38 @@ class PlaylistsActivity : ScaledActivity() {
 
     private fun card(list: LinearLayout, row: Element) {
         val key = key(row)
-        val card = list.box(if (key in picked) ON else CARD, row = true)
-        image(card, row, 110, 70)
-        val text = card.box(top = 0).apply {
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) }
+        val card = list.box(row = true, top = 10)
+        card.background = hard(if (key in picked) android.graphics.Color.parseColor("#D8FFF4") else CARD, 12f, 3f, 4f)
+        card.setPadding(dp(13), dp(13), dp(17), dp(17))
+        card.sink()
+        val frame = android.widget.FrameLayout(this).apply {
+            background = outline(CHIP, 7f, 2.5f)
+            foreground = outline(0, 7f, 2.5f)
+            clipToOutline = true
         }
-        text.label(row.attr("data-title"), 15f, bold = true)
+        card.addView(frame, LinearLayout.LayoutParams(dp(96), dp(54)))
+        row.selectFirst("img")?.let { img ->
+            listOf("data-rd-jpg", "data-original", "src").map { img.absUrl(it) }.firstOrNull { it.startsWith("http") }
+                ?.let { source ->
+                    val view = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                    frame.addView(view, -1, -1)
+                    Glide.with(this).load(source).into(view)
+                }
+        }
+        val count = row.attr("data-count")
+        if (count.isNotEmpty()) {
+            val badge = plain(count, 9f, android.graphics.Color.parseColor("#FFE966"))
+            badge.setBackgroundColor(android.graphics.Color.BLACK)
+            badge.setPadding(dp(5), dp(1), dp(5), dp(1))
+            frame.addView(badge, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.END)
+                .apply { setMargins(0, 0, dp(6), dp(6)) })
+        }
+        val text = card.box(top = 0).apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(10) }
+        }
+        text.label(row.attr("data-title"), 12.5f, bold = true)
         text.label(if (id == null) "${if (isHidden(row)) "PRIVATE" else "PUBLIC"} · ${row.attr("data-count")} videos"
-            else "${row.attr("data-views")} views", 12f, MUTED)
+            else "${row.attr("data-views")} views", 10f, MUTED, true)
         card.pill("⋮") {
             val names = if (id == null) arrayOf("Edit", "Delete") else arrayOf("Move to playlist", "Remove")
             AlertDialog.Builder(this).setItems(names) { _, which ->
