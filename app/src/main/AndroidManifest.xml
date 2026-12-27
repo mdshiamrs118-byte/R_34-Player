@@ -37,5 +37,6 @@
         <activity android:name=".MembersActivity" android:exported="false" />
         <activity android:name=".SiteSettingsActivity" android:exported="false" />
         <activity android:name=".PlaylistsActivity" />
+        <activity android:name=".MessagesActivity" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>
