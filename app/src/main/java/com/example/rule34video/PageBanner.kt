@@ -45,10 +45,9 @@ fun Activity.pageBanner(column: LinearLayout, inset: Boolean = true, back: () ->
         .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
     val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     row.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
-    info.background = neo(Color.WHITE)
-    info.setPadding(dp(8), dp(3), dp(10), dp(5))
-    info.label(MenuData.name, 16f, Color.BLACK, true)
-    info.label(MenuData.sub, 11f, Color.BLACK, true)
+    // A soft white tint behind the letters keeps them readable over any picture
+    for ((value, size) in listOf(MenuData.name to 16f, MenuData.sub to 11f))
+        info.label(value, size, Color.BLACK, true).setShadowLayer(6f, 0f, 0f, Color.WHITE)
     info.setOnClickListener {
         if (MenuData.publicUrl.isNotEmpty()) MemberActivity.open(this, MenuData.publicUrl)
         else openSection(this, "Log in")
