@@ -136,10 +136,7 @@ open class UploadsActivity : ScaledActivity() {
         for ((value, size) in listOf(name to 16f, "Creator" to 11f)) info.label(value, size, bold = true)
             .setShadowLayer(6f, 0f, 0f, android.graphics.Color.WHITE)
         val grid = View(this).apply { setBackgroundResource(R.drawable.grid_button); contentDescription = "Menu"; sink() }
-        grid.setOnClickListener {
-            startActivity(Intent(this, MainActivity::class.java).putExtra("menu", true)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        }
+        grid.setOnClickListener { showProfileMenu(this, grid) }
         row.addView(grid, LinearLayout.LayoutParams(dp(32), dp(32)))
         column.addView(View(this).apply { setBackgroundColor(android.graphics.Color.BLACK) }, -1, dp(3))
     }

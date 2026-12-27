@@ -151,7 +151,10 @@ class MainActivity : ScaledActivity() {
         super.onNewIntent(intent)
         val wanted = intent.getIntExtra(EXTRA_TAB, 0)
         if (wanted != 0) select(wanted)
-        if (intent.getBooleanExtra("menu", false)) profile.menu()
+        if (intent.getBooleanExtra("account", false)) {
+            select(R.id.navSettings)
+            profile.showSettings(intent.getBooleanExtra("settings", false))
+        }
     }
 
     private fun onNav(id: Int) {

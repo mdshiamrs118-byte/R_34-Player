@@ -43,7 +43,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         settings.removeView(title)
         settings.addView(title, 0)
         rows(settings, listOf("Profile", "Account and password", "Content filters",
-            "Notifications", "For you", "Privacy"))
+            "Notifications", "For you", "Privacy", "Stats"))
     }
 
     fun showSettings(show: Boolean) {
@@ -94,6 +94,8 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
 
     private fun render() {
         box.removeAllViews()
+        MenuData.name = name; MenuData.avatar = avatar; MenuData.cover = cover
+        MenuData.loggedIn = loggedIn; MenuData.counts = counts
         box.setPadding(activity.dp(10), activity.dp(4), activity.dp(10), activity.dp(16))
         // Cover picture behind, with the gradient showing if it can't load
         val frame = FrameLayout(activity)
@@ -128,13 +130,13 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         info.label(name, 16f, Color.BLACK, true)
         info.label(sub, 11f, Color.BLACK, true)
         info.setOnClickListener {
-            if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl) else go("Log in")
+            if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl) else openSection(activity, "Log in")
         }
         val grid = View(activity)
         banner.addView(grid, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)).apply { marginEnd = activity.dp(6) })
         grid.setBackgroundResource(R.drawable.grid_button)
         grid.contentDescription = "Menu"
-        grid.setOnClickListener { menu() }
+        grid.setOnClickListener { showProfileMenu(activity, grid) }
         grid.sink()
 
         if (loggedIn) {
@@ -156,78 +158,15 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         }
     }
 
-    fun menu() {
-        val dialog = Dialog(activity)
-        val list = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            background = shape(intArrayOf(Color.WHITE, Color.WHITE), 14)
-            val pad = activity.dp(8)
-            setPadding(pad, pad, pad, pad)
-        }
-        list.label(name, 14f, Color.BLACK, true)
-        val items = listOf("Profile", "Uploads", "Favourites", "Playlists",
-            "Subscriptions", "Messages", "Stats", "Settings")
-        rows(list, items) { dialog.dismiss() }
-        val foot = list.box(row = true, top = 6)
-        val session = if (loggedIn) "Log out" else "Log in"
-        foot.pill(session, CARD) { dialog.dismiss(); go(session) }
-        foot.pill("UPLOAD VIDEO", ON, 1f) { dialog.dismiss(); go("Upload video") }
-        dialog.setContentView(android.widget.ScrollView(activity).apply { addView(list) })
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setGravity(Gravity.TOP or Gravity.END)
-        }
-        dialog.show()
-        dialog.window?.setLayout(activity.dp(260), -2)
-    }
-
-    private fun rows(parent: LinearLayout, items: List<String>, before: () -> Unit = {}) {
+    private fun rows(parent: LinearLayout, items: List<String>) {
         items.forEach { item ->
-            val count = counts.firstOrNull { it.first.equals(item, true) }?.second
-            val row = parent.label(if (count == null) item else "$item  ($count)", 13f, Color.BLACK, true)
+            val row = parent.label(item, 13f, Color.BLACK, true)
             row.background = activity.neo(Color.WHITE)
             row.setPadding(activity.dp(10), activity.dp(8), activity.dp(13), activity.dp(11))
             (row.layoutParams as LinearLayout.LayoutParams).apply { width = -1; topMargin = activity.dp(5) }
             row.sink()
-            row.setOnClickListener {
-                before()
-                // "Profile" means this screen in the menu, and editing the profile inside settings
-                if (parent === settings) go(if (item == "Profile") "Edit profile" else item)
-                else if (item == "Profile") showSettings(false)
-                else if (item == "Settings") showSettings(true)
-                else go(item)
-            }
-        }
-    }
-
-    private fun go(item: String) {
-        fun start(target: Class<*>) = activity.startActivity(Intent(activity, target))
-        fun page(key: String) = activity.startActivity(
-            Intent(activity, SiteSettingsActivity::class.java).putExtra(SiteSettingsActivity.EXTRA_PAGE, key))
-        fun site(path: String) =
-            if (path in AccountActivity.LISTS) AccountActivity.open(activity, item, path)
-            else WebActivity.open(activity, Http.SITE + path)
-        when (item) {
-            "Uploads" -> activity.startActivity(Intent(activity, UploadsActivity::class.java)
-                .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
-            "Upload video" -> start(UploadActivity::class.java)
-            "Playlists" -> activity.startActivity(Intent(activity, PlaylistsActivity::class.java)
-                .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
-            "Messages" -> start(MessagesActivity::class.java)
-            "Stats" -> start(StatsActivity::class.java)
-            "Log in" -> start(AuthActivity::class.java)
-            "Edit profile" -> start(ProfileActivity::class.java)
-            "Account and password" -> page("account")
-            "Content filters" -> page("filters")
-            "Notifications" -> page("notifications")
-            "For you" -> page("foryou")
-            "Privacy" -> page("privacy")
-            "Favourites" -> activity.startActivity(Intent(activity, FavouritesActivity::class.java)
-                .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
-            "Watch later" -> site("my/favourites/videos-watch-later/")
-            "History" -> site("my/history/")
-            "Subscriptions" -> site("my/subscriptions/")
-            "Log out" -> site("logout/")
+            // "Profile" inside settings means editing the profile
+            row.setOnClickListener { openSection(activity, if (item == "Profile") "Edit profile" else item) }
         }
     }
 }
