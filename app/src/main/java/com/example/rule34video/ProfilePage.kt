@@ -130,7 +130,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl) else go("Log in")
         }
         val grid = View(activity)
-        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)).apply { marginEnd = activity.dp(6) })
+        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)).apply { marginEnd = activity.dp(6) })
         grid.setBackgroundResource(R.drawable.grid_button)
         grid.contentDescription = "Menu"
         grid.setOnClickListener { menu() }

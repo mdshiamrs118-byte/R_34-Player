@@ -1,6 +1,9 @@
 package com.example.rule34video
 
 import android.content.Intent
+import android.util.TypedValue
+import android.graphics.drawable.LayerDrawable
+import android.graphics.Typeface
 import com.bumptech.glide.load.model.LazyHeaders
 import com.bumptech.glide.load.model.GlideUrl
 import android.graphics.drawable.GradientDrawable
@@ -38,25 +41,36 @@ class UploadsActivity : AppCompatActivity() {
         banner(column)
         val body = column.box(top = 0)
         body.setPadding(dp(12), dp(8), dp(12), 0)
-        body.pill("+ UPLOAD VIDEO", ON) { startActivity(Intent(this, UploadActivity::class.java)) }
-            .layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
-        val tabs = body.box(row = true)
+        body.setPadding(dp(12), dp(12), dp(12), 0)
+        val cta = button("+ UPLOAD VIDEO", ON, 12.5f, 10f, 3f, 4f) { startActivity(Intent(this, UploadActivity::class.java)) }
+        body.addView(cta, LinearLayout.LayoutParams(-1, dp(47)))
+        val tabs = LinearLayout(this)
+        body.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         val names = listOf("Videos" to "my/videos/", "Comments" to "my/videos/comments/",
             "Removed" to "my/videos/comments/removed/")
         fun drawTabs() {
             tabs.removeAllViews()
             for ((title, target) in names) {
                 val text = totals[target]?.let { "$title ($it)" } ?: title
-                tabs.pill(text, if (path == target) RED else CHIP, 1f) {
+                val tab = button(text, if (path == target) RED else CARD, 9.5f, 8f, 2.5f, 2.5f) {
                     path = target; drawTabs(); load()
-                }.textSize = 11f
+                }
+                tabs.addView(tab, LinearLayout.LayoutParams(0, dp(33), 1f).apply {
+                    if (target != names.last().second) marginEnd = dp(4)
+                })
             }
         }
         redraw = ::drawTabs
         drawTabs()
         countOthers()
         val search = body.field("🔍  Search by title")
-        search.background = neo(CARD, 10)
+        search.background = hard(CARD, 9f, 3f, 3f)
+        search.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+        search.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        search.includeFontPadding = false
+        search.setSingleLine()
+        search.setPadding(dp(12), 0, dp(12), dp(3))
+        search.layoutParams = LinearLayout.LayoutParams(-1, dp(39)).apply { topMargin = dp(10) }
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable) {
                 for (i in 1 until list.childCount) list.getChildAt(i).let {
@@ -92,7 +106,7 @@ class UploadsActivity : AppCompatActivity() {
         val frame = FrameLayout(this)
         frame.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(android.graphics.Color.parseColor("#FF5CA8"), android.graphics.Color.parseColor("#5CE1E6")))
-        column.addView(frame, LinearLayout.LayoutParams(-1, dp(96)))
+        column.addView(frame, LinearLayout.LayoutParams(-1, dp(78)))
         val cover = intent.getStringExtra("cover").orEmpty()
         if (cover.isNotEmpty()) ImageView(this).let {
             it.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -103,7 +117,12 @@ class UploadsActivity : AppCompatActivity() {
         frame.addView(row, -1, -1)
         row.backButton { finish() }
         val face = ImageView(this)
-        row.addView(face, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(12) })
+        row.addView(face, LinearLayout.LayoutParams(dp(55), dp(55)).apply { marginStart = dp(12) })
+        face.background = LayerDrawable(arrayOf(
+            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.BLACK) },
+            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.BLACK) }
+        )).apply { setLayerInset(0, dp(3), dp(3), 0, 0); setLayerInset(1, 0, 0, dp(3), dp(3)) }
+        face.setPadding(dp(3), dp(3), dp(6), dp(6))
         val avatar = intent.getStringExtra("avatar").orEmpty()
         Glide.with(this).load(if (avatar.isEmpty()) null else source(avatar))
             .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
@@ -116,7 +135,7 @@ class UploadsActivity : AppCompatActivity() {
             startActivity(Intent(this, MainActivity::class.java).putExtra("menu", true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
-        row.addView(grid, LinearLayout.LayoutParams(dp(32), dp(32)))
+        row.addView(grid, LinearLayout.LayoutParams(dp(40), dp(40)))
         column.addView(View(this).apply { setBackgroundColor(android.graphics.Color.BLACK) }, -1, dp(3))
     }
 
@@ -164,25 +183,35 @@ class UploadsActivity : AppCompatActivity() {
         val badge = row.select(".ma-badge").text().uppercase()
         val info = row.select(".ma-row__m > span:not(.ma-badge)").eachText().joinToString(" · ")
         val card = list.box(CARD, top = 12)
-        card.background = neo(CARD, 12)
-        card.setPadding(dp(8), dp(8), dp(11), dp(11))
+        card.background = hard(CARD, 10f, 3f, 4f)
+        card.setPadding(dp(10), dp(10), dp(14), dp(14))
         card.tag = title
         val top = card.box(row = true, top = 0)
-        val frame = FrameLayout(this).apply { background = round(CHIP) }
-        top.addView(frame, LinearLayout.LayoutParams(dp(124), dp(70)).apply { rightMargin = dp(10) })
+        val frame = FrameLayout(this).apply {
+            background = outline(CHIP, 8f, 2.5f)
+            foreground = outline(0, 8f, 2.5f)
+            clipToOutline = true
+        }
+        top.addView(frame, LinearLayout.LayoutParams(dp(126), dp(71)).apply { rightMargin = dp(10) })
         row.selectFirst(".ma-thumb img")?.let { img ->
             val source = img.absUrl("data-rd-src").ifEmpty { img.absUrl("data-original") }.ifEmpty { img.absUrl("src") }
             val view = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
             frame.addView(view, -1, -1)
             Glide.with(this).load(source).into(view)
         }
-        frame.label(length, 11f, bold = true).layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM)
+        val time = plain(length, 10f, android.graphics.Color.WHITE)
+        time.background = GradientDrawable().apply { setColor(android.graphics.Color.BLACK); cornerRadius = px(4f) }
+        time.setPadding(dp(6), dp(2), dp(6), dp(2))
+        frame.addView(time, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(6), dp(6)) })
         val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         top.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
-        text.label(title.uppercase(), 13f, bold = true)
+        text.gravity = Gravity.CENTER_VERTICAL
+        text.minimumHeight = dp(71)
+        text.addView(plain(title.uppercase(), 12f))
+        (text.getChildAt(0).layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(4)
         val owner = intent.getStringExtra("name").orEmpty()
         val state = if (badge == "LIVE") "" else badge
-        text.label(listOf(owner, state, info).filter { it.isNotEmpty() }.joinToString(" • "), 11f, MUTED, true)
+        text.addView(plain(listOf(owner, state, info).filter { it.isNotEmpty() }.joinToString(" • "), 10f, MUTED))
         row.select(".ma-row__note").forEach { text.label(it.text(), 12f, MUTED) }
         // Dashed line above the actions
         card.addView(View(this).apply {
@@ -191,10 +220,12 @@ class UploadsActivity : AppCompatActivity() {
                 setStroke(dp(2), android.graphics.Color.BLACK, dp(5).toFloat(), dp(3).toFloat())
             }
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-        }, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(8) })
-        val actions = card.box(row = true)
-        actions.gravity = Gravity.END
-        val stats = actions.pill("📊 STATS", CHIP, 1f) {
+        }, LinearLayout.LayoutParams(-1, dp(2)).apply { topMargin = dp(8); bottomMargin = dp(7) })
+        val actions = card.box(row = true, top = 0)
+        fun action(label: String, color: Int, click: () -> Unit) = button(label, color, 10f, 6f, 2f, 2f, click).also {
+            actions.addView(it, LinearLayout.LayoutParams(0, dp(29), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        }
+        val stats = action("📊 STATS", CARD) {
             startActivity(Intent(this, StatsActivity::class.java).putExtra("id", id))
         }
         if (badge != "LIVE") {
@@ -205,15 +236,49 @@ class UploadsActivity : AppCompatActivity() {
             }
         }
         if (badge != "PROCESSING") {
-            actions.pill("✎ EDIT", CHIP, 1f) {
+            action("✎ EDIT", CARD) {
                 startActivity(Intent(this, UploadActivity::class.java).putExtra("edit", id))
             }
         }
-        actions.pill("🗑 DELETE", RED, 1f) {
+        action("🗑 DELETE", RED) {
             dialog("Delete $title?").setMessage("This removes it from the site.")
                 .setPositiveButton("Delete") { _, _ -> delete(id) }
                 .setNegativeButton("Cancel", null).show()
         }
+    }
+
+    private fun px(value: Float) = value * resources.displayMetrics.density
+
+    private fun outline(color: Int, radius: Float, border: Float) = GradientDrawable().apply {
+        setColor(color); cornerRadius = px(radius); setStroke(px(border).toInt(), android.graphics.Color.BLACK)
+    }
+
+    /** The HTML's solid offset shadow, at its exact size. */
+    private fun hard(color: Int, radius: Float, border: Float, shadow: Float) = LayerDrawable(
+        arrayOf(outline(android.graphics.Color.BLACK, radius, border), outline(color, radius, border))
+    ).apply {
+        val o = px(shadow).toInt()
+        setLayerInset(0, o, o, 0, 0)
+        setLayerInset(1, 0, 0, o, o)
+    }
+
+    // Sized in dp like the HTML, so the phone's font size setting can't stretch the layout
+    private fun plain(value: String, size: Float, color: Int = android.graphics.Color.BLACK) = TextView(this).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
+        setTextColor(color)
+        typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
+    }
+
+    private fun button(label: String, color: Int, size: Float, radius: Float, border: Float, shadow: Float,
+                       click: () -> Unit) = plain(label, size).apply {
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        background = hard(color, radius, border, shadow)
+        setPadding(0, 0, px(shadow).toInt(), px(shadow).toInt())
+        setOnClickListener { click() }
     }
 
     private suspend fun hasStats(id: String): Boolean = checks.withPermit {
