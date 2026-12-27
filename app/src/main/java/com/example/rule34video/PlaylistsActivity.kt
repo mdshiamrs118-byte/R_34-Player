@@ -28,7 +28,6 @@ class PlaylistsActivity : UploadsActivity() {
     private var head: Element? = null
     private var job: Job? = null
 
-    private lateinit var column: LinearLayout
 
     override val showBanner: Boolean get() = !intent.hasExtra("id")
 
