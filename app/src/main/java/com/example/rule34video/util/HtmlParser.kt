@@ -20,13 +20,13 @@ object HtmlParser {
             .ifEmpty { doc.select(".item.thumb") }
 
         for (card in cards) {
-            val id = card.attr("data-video-card-id")
+            val id = card.attr("data-video-card-id").ifEmpty { card.attr("data-fy-card") }
             val link = card.selectFirst("a.th") ?: continue
             val href = link.absUrl("href")
             if (!href.contains("/video")) continue
             val title = card.selectFirst(".thumb_title")?.text() ?: ""
             // Lazy-loaded images keep the real address in a data-* attribute
-            val image = card.selectFirst("img.thumb")
+            val image = card.selectFirst("img.thumb")?.also { if (it.hasAttr("data-rd-src")) it.attr("src", it.attr("data-rd-src")) }
             val thumb = listOf("data-original", "data-src", "data-webp", "src")
                 .map { image?.absUrl(it).orEmpty() }
                 .firstOrNull { it.startsWith("http") }

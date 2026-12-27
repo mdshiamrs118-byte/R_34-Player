@@ -4,6 +4,7 @@
         android:orientation="vertical">
         <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
             <include android:id="@+id/homeFeed" layout="@layout/view_feed" />
+            <include android:id="@+id/forYouFeed" layout="@layout/view_feed" android:visibility="gone" />
                 <include android:id="@+id/searchFeed" layout="@layout/view_feed" />
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/suggestions" android:tag="bottomInset"
                 android:layout_width="match_parent" android:layout_height="match_parent"
@@ -64,6 +65,8 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginStart="8dp" android:text="# Tags" android:textAllCaps="false"
             android:textColor="#FFFFFF" />
+        <LinearLayout android:id="@+id/homeTabs" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" />
     </LinearLayout>
     <include layout="@layout/view_nav" />
 </FrameLayout>

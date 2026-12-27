@@ -2,6 +2,9 @@ package com.example.rule34video
 
 import android.content.Intent
 import android.os.Bundle
+import com.example.rule34video.util.HtmlParser
+import androidx.appcompat.app.AlertDialog
+import android.widget.HorizontalScrollView
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.example.rule34video.util.MemberParser
@@ -34,6 +37,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var search: EditText
     private lateinit var nav: BottomBar
     private lateinit var topBar: View
+    private lateinit var forYou: Feed
+    private var onForYou = false
+    private var taste = listOf<String>()
+    private var sorts = listOf<Pair<String, String>>()
+    private var sort = ""
     private var tab = R.id.navHome
     private var query = ""
     private var barsShown = true
@@ -51,6 +59,8 @@ class MainActivity : AppCompatActivity() {
 
         home = Feed(findViewById(R.id.homeFeed), lifecycleScope,
             { page -> repository.fetchHomeVideos(page) }, ::open, ::onScroll)
+        forYou = Feed(findViewById(R.id.forYouFeed), lifecycleScope, ::fetchForYou, ::open, ::onScroll)
+        showHomeTabs()
         results = Feed(findViewById(R.id.searchFeed), lifecycleScope,
             { page -> if (query.isEmpty()) emptyList() else repository.search(query, page) }, ::open, ::onScroll)
 
@@ -97,6 +107,7 @@ class MainActivity : AppCompatActivity() {
             val height = bottom - top
             topBar.post {
                 home.setTopInset(height)
+                forYou.setTopInset(height)
                 results.setTopInset(height)
                 panel.setTopInset(height)
                 findViewById<View>(R.id.settingsPanel).updatePadding(top = height)
@@ -237,7 +248,9 @@ class MainActivity : AppCompatActivity() {
     private fun select(id: Int) {
         tab = id
         hideKeyboard()
-        findViewById<View>(R.id.homeFeed).visibility = visible(id == R.id.navHome)
+        findViewById<View>(R.id.homeFeed).visibility = visible(id == R.id.navHome && !onForYou)
+        findViewById<View>(R.id.forYouFeed).visibility = visible(id == R.id.navHome && onForYou)
+        findViewById<View>(R.id.homeTabs).visibility = visible(id == R.id.navHome)
         findViewById<View>(R.id.searchFeed).visibility = visible(id == R.id.navSearch)
         search.visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.btnTags).visibility = visible(id == R.id.navSearch)
@@ -245,6 +258,51 @@ class MainActivity : AppCompatActivity() {
         nav.highlight(id)
         updatePanel()
         showBars(true)
+    }
+
+    private fun showHomeTabs() {
+        val box = findViewById<LinearLayout>(R.id.homeTabs)
+        box.removeAllViews()
+        val tabs = box.box(row = true, top = 0)
+        tabs.pill("All", if (onForYou) CHIP else ON) { switchHome(false) }
+        tabs.pill("For You", if (onForYou) ON else CHIP) { switchHome(true) }
+        if (!onForYou || sorts.isEmpty()) return
+        val scroller = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this)
+        scroller.addView(row)
+        box.addView(scroller)
+        row.pill("⇅ " + (sorts.firstOrNull { it.second == sort }?.first ?: "Sort")) {
+            AlertDialog.Builder(this).setItems(sorts.map { it.first }.toTypedArray()) { _, which ->
+                sort = sorts[which].second
+                showHomeTabs()
+                forYou.clear()
+                forYou.load()
+            }.show()
+        }
+        // The "Your taste" tags; tapping one searches for it
+        taste.forEach { name -> row.pill(name) { select(R.id.navSearch); runSearch(name) } }
+    }
+
+    private fun switchHome(wanted: Boolean) {
+        onForYou = wanted
+        showHomeTabs()
+        select(R.id.navHome)
+        if (wanted && sorts.isEmpty()) forYou.load()
+    }
+
+    private suspend fun fetchForYou(page: Int): List<VideoItem> {
+        val url = "${Http.SITE}for-you/" + (if (page > 1) "$page/" else "") +
+            (if (sort.isEmpty()) "" else "?sort_by=$sort")
+        val html = repository.html(url)
+        val doc = org.jsoup.Jsoup.parse(html, Http.SITE)
+        if (page == 1) {
+            taste = doc.select(".rec-pill[data-fy-name]").eachAttr("data-fy-name")
+            sorts = doc.select(".fs-sortlinks a").map { it.text() to it.attr("data-sort") }
+            showHomeTabs()
+        }
+        // Without this check a logged out page would show unrelated videos
+        if (doc.selectFirst("#foryou") == null) return emptyList()
+        return HtmlParser.parseVideoList(html)
     }
 
     private fun runSearch(text: String) {
@@ -304,6 +362,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyColumns() {
         val count = Settings.columns(this)
         home.setColumns(count)
+        forYou.setColumns(count)
         results.setColumns(count)
         findViewById<TextView>(R.id.tvColumns).text = count.toString()
     }
