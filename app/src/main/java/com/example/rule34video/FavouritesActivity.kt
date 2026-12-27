@@ -23,10 +23,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Favourites, Watch later and History, laid out like the HTML's Favourites page. */
-class FavouritesActivity : UploadsActivity() {
-    private val paths = listOf("Favourites" to "my/favourites/videos/",
+open class FavouritesActivity : UploadsActivity() {
+    protected open val paths: List<Pair<String, String>> get() = listOf("Favourites" to "my/favourites/videos/",
         "Watch later" to "my/favourites/videos-watch-later/", "History" to "my/history/")
-    private var path = "my/favourites/videos/"
+    private var path = ""
     private val found = mutableMapOf<String, List<VideoItem>>()
     private val failed = mutableMapOf<String, String>()
     private val loading = mutableSetOf<String>()
@@ -36,6 +36,7 @@ class FavouritesActivity : UploadsActivity() {
     private var query = ""
 
     override fun build(body: LinearLayout) {
+        path = paths.first().second
         tabs = LinearLayout(this)
         body.addView(tabs, LinearLayout.LayoutParams(-1, -2))
         val search = EditText(this).apply {
@@ -107,6 +108,8 @@ class FavouritesActivity : UploadsActivity() {
             tabs.addView(tab, LinearLayout.LayoutParams(0, dp(33), 1f).apply { marginEnd = dp(4) })
         }
 
+        extraTabs(tabs)
+
         tools.removeAllViews()
         tools.visibility = if (path == "my/history/") android.view.View.VISIBLE else android.view.View.GONE
         if (path == "my/history/") {
@@ -124,7 +127,7 @@ class FavouritesActivity : UploadsActivity() {
         if (items.isEmpty()) {
             val name = paths.first { it.second == path }.first.uppercase()
             val message = failed[path]?.let { "LOAD FAILED: $it" }
-                ?: if (found[path] == null) "LOADING..." else "NO $name VIDEOS"
+                ?: if (found[path] == null) "LOADING..." else "NO ${name.removeSuffix(" VIDEOS")} VIDEOS"
             val empty = plain(message, 12f).apply {
                 gravity = Gravity.CENTER
                 background = hard(Color.WHITE, 10f, 3f, 4f)
@@ -133,6 +136,8 @@ class FavouritesActivity : UploadsActivity() {
             cards.addView(empty, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
     }
+
+    protected open fun extraTabs(row: LinearLayout) {}
 
     private fun card(video: VideoItem) {
         val card = LinearLayout(this).apply {

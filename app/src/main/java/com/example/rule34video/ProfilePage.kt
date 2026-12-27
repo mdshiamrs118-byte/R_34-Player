@@ -35,19 +35,32 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
     private var subscribers = ""
     private var counts = listOf<Pair<String, String>>()
     private var job: Job? = null
+    private val header = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     var inSettings = false
         private set
 
     init {
-        val title = settings.backRow("Settings") { showSettings(false) }
-        settings.removeView(title)
-        settings.addView(title, 0)
         rows(settings, listOf("Profile", "Account and password", "Content filters",
             "Notifications", "For you", "Privacy", "Stats"))
+        // Everything moves into a padded body so the banner can span the screen
+        val body = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(16))
+        }
+        while (settings.childCount > 0) {
+            val child = settings.getChildAt(0)
+            settings.removeViewAt(0)
+            body.addView(child)
+        }
+        settings.setPadding(0, 0, 0, 0)
+        settings.addView(header)
+        settings.addView(body)
     }
 
     fun showSettings(show: Boolean) {
         inSettings = show
+        header.removeAllViews()
+        if (show) activity.pageBanner(header, "Settings") { showSettings(false) }
         settings.visibility = if (show) View.VISIBLE else View.GONE
         box.visibility = if (show) View.GONE else View.VISIBLE
     }

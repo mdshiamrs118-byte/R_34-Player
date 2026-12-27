@@ -206,7 +206,7 @@ fun openSection(activity: Activity, item: String) {
         "Notifications" -> page("notifications")
         "For you" -> page("foryou")
         "Privacy" -> page("privacy")
-        "Subscriptions" -> site("my/subscriptions/")
+        "Subscriptions" -> header(SubscriptionsActivity::class.java)
         "Log out" -> site("logout/")
     }
 }

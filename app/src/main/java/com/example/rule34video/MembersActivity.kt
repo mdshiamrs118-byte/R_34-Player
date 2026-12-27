@@ -42,7 +42,7 @@ fun AppCompatActivity.subscriptionTabs(parent: LinearLayout, onMembers: Boolean)
         button
     }
     buttons[if (onMembers) 0 else 1].setOnClickListener {
-        if (onMembers) AccountActivity.open(this, "Subscriptions", "my/subscriptions/")
+        if (onMembers) startActivity(Intent(this, SubscriptionsActivity::class.java))
         else startActivity(Intent(this, MembersActivity::class.java))
         finish()
     }
@@ -67,6 +67,7 @@ class MembersActivity : ScaledActivity() {
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             val member = shown[position]
             val row = holder.itemView
+            row.background = hardShadow(android.graphics.Color.WHITE, 10f, 3f, 4f)
             row.findViewById<TextView>(R.id.tvName).text = member.name
             val avatar = GlideUrl(member.avatar.ifEmpty { Http.SITE }, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
             Glide.with(row).load(avatar).circleCrop().error(R.drawable.logo)

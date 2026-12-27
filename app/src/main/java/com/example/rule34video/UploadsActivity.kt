@@ -39,7 +39,7 @@ open class UploadsActivity : ScaledActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(32)) }
         scroll.addView(column)
         setContentView(scroll)
-        if (showBanner) banner(column)
+        if (showBanner) pageBanner(column, "Creator") { finish() }
         val body = column.box(top = 0)
         body.setPadding(dp(12), dp(8), dp(12), 0)
         body.setPadding(dp(12), dp(12), dp(12), 0)
@@ -105,41 +105,7 @@ open class UploadsActivity : ScaledActivity() {
         }
     }
 
-    private fun banner(column: LinearLayout) {
-        fun source(url: String) = GlideUrl(url, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
-        val name = intent.getStringExtra("name").orEmpty()
-        val frame = FrameLayout(this)
-        frame.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(android.graphics.Color.parseColor("#FF5CA8"), android.graphics.Color.parseColor("#5CE1E6")))
-        column.addView(frame, LinearLayout.LayoutParams(-1, dp(78)))
-        val cover = intent.getStringExtra("cover").orEmpty()
-        if (cover.isNotEmpty()) ImageView(this).let {
-            it.scaleType = ImageView.ScaleType.CENTER_CROP
-            frame.addView(it, -1, -1)
-            Glide.with(this).load(source(cover)).into(it)
-        }
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
-        frame.addView(row, -1, -1)
-        row.backButton { finish() }
-        val face = ImageView(this)
-        row.addView(face, LinearLayout.LayoutParams(dp(55), dp(55)).apply { marginStart = dp(12) })
-        face.background = LayerDrawable(arrayOf(
-            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.BLACK) },
-            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.BLACK) }
-        )).apply { setLayerInset(0, dp(3), dp(3), 0, 0); setLayerInset(1, 0, 0, dp(3), dp(3)) }
-        face.setPadding(dp(3), dp(3), dp(6), dp(6))
-        val avatar = intent.getStringExtra("avatar").orEmpty()
-        Glide.with(this).load(if (avatar.isEmpty()) null else source(avatar))
-            .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
-        val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        row.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
-        for ((value, size) in listOf(name to 16f, "Creator" to 11f)) info.label(value, size, bold = true)
-            .setShadowLayer(6f, 0f, 0f, android.graphics.Color.WHITE)
-        val grid = View(this).apply { setBackgroundResource(R.drawable.grid_button); contentDescription = "Menu"; sink() }
-        grid.setOnClickListener { showProfileMenu(this, grid) }
-        row.addView(grid, LinearLayout.LayoutParams(dp(32), dp(32)))
-        column.addView(View(this).apply { setBackgroundColor(android.graphics.Color.BLACK) }, -1, dp(3))
-    }
+
 
     override fun onResume() {
         super.onResume()

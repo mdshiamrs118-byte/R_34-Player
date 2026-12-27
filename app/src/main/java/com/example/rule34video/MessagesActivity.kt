@@ -46,18 +46,23 @@ class MessagesActivity : ScaledActivity() {
         scroll.addView(list)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        if (chat == null) root.setPadding(0, 0, 0, 0)
         if (chat == null) listHeader() else chatScreen(root)
     }
 
     private fun listHeader() {
         top.removeAllViews()
-        top.label("Messages", 20f, bold = true)
-        val tabs = top.box(row = true)
+        pageBanner(top, "Messages") { finish() }
+        val body = top.box(top = 0)
+        body.setPadding(dp(12), dp(12), dp(12), 0)
+        val tabs = body.box(row = true, top = 0)
         val unread = rows.count { it.attr("data-unread") != "0" }
         tabs.pill("All", if (unreadOnly) CHIP else ON) { unreadOnly = false; listHeader(); drawList() }
         tabs.pill("Unread ($unread)", if (unreadOnly) ON else CHIP) { unreadOnly = true; listHeader(); drawList() }
-        val search = top.field("🔍  Search conversations")
+        val search = body.field("🔍  Search conversations")
         search.setText(query)
+        search.background = hardShadow(CARD, 9f, 3f, 3f)
+        search.setSingleLine()
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable) { query = s.toString(); drawList() }
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -143,7 +148,11 @@ class MessagesActivity : ScaledActivity() {
         for (row in rows) {
             val name = row.select(".ma-msg__n").text()
             if (!name.contains(query, true) || (unreadOnly && row.attr("data-unread") == "0")) continue
-            val card = list.box(CARD, row = true)
+            val card = list.box(CARD, row = true, top = 12)
+            card.background = hardShadow(CARD, 10f, 3f, 4f)
+            card.setPadding(dp(10), dp(10), dp(14), dp(14))
+            (card.layoutParams as LinearLayout.LayoutParams).apply { leftMargin = dp(12); rightMargin = dp(12) }
+            card.sink()
             val avatar = ImageView(this)
             card.addView(avatar, LinearLayout.LayoutParams(dp(44), dp(44)))
             val source = row.selectFirst("img")?.absUrl("src").orEmpty()
