@@ -74,7 +74,10 @@ class MainActivity : AppCompatActivity() {
         val startQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
         query = savedInstanceState?.getString("query") ?: startQuery
         search.setText(query)
-        panel = SearchPanel(findViewById(R.id.suggestions), lifecycleScope, ::runSearch)
+        panel = SearchPanel(findViewById(R.id.suggestions), lifecycleScope, ::runSearch, { taste.toList() }) {
+            hideKeyboard()
+            startActivity(Intent(this, TagsActivity::class.java))
+        }
         if (startQuery.isNotEmpty() && savedInstanceState == null) SearchHistory.add(this, startQuery)
 
         search.setOnFocusChangeListener { _, focused -> if (focused) openPanel() }
@@ -121,10 +124,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<View>(R.id.btnTags).setOnClickListener {
-            hideKeyboard()
-            startActivity(Intent(this, TagsActivity::class.java))
-        }
+        findViewById<View>(R.id.searchBack).setOnClickListener { select(R.id.navHome) }
+        findViewById<View>(R.id.searchClear).setOnClickListener { search.setText(""); search.requestFocus(); openPanel() }
+        findViewById<View>(R.id.searchGo).setOnClickListener { runSearch(search.text.toString()) }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -261,8 +263,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.forYouFeed).visibility = visible(id == R.id.navHome && onForYou)
         findViewById<View>(R.id.homeTabs).visibility = visible(id == R.id.navHome)
         findViewById<View>(R.id.searchFeed).visibility = visible(id == R.id.navSearch)
-        search.visibility = visible(id == R.id.navSearch)
-        findViewById<View>(R.id.btnTags).visibility = visible(id == R.id.navSearch)
+        findViewById<View>(R.id.searchRow).visibility = visible(id == R.id.navSearch)
+        findViewById<View>(R.id.titleRow).visibility = visible(id != R.id.navSearch)
+        findViewById<View>(R.id.railWrap).visibility = visible(id != R.id.navSearch)
         findViewById<View>(R.id.settingsPanel).visibility = visible(id == R.id.navSettings)
         findViewById<View>(R.id.railAll).isSelected = id == R.id.navHome && !onForYou
         findViewById<View>(R.id.railForYou).isSelected = id == R.id.navHome && onForYou
