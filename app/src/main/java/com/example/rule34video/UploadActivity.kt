@@ -32,6 +32,10 @@ class UploadActivity : AppCompatActivity() {
     private lateinit var steps: LinearLayout
     private lateinit var filePage: LinearLayout
     private lateinit var details: LinearLayout
+    private lateinit var donePage: LinearLayout
+    private lateinit var doneBar: ProgressBar
+    private lateinit var doneTitle: TextView
+    private lateinit var doneInfo: TextView
     private lateinit var fileName: TextView
     private lateinit var fileState: TextView
     private lateinit var bar: ProgressBar
@@ -137,7 +141,7 @@ class UploadActivity : AppCompatActivity() {
         buttons.pill(if (editId == null) "Submit for review" else "Save changes", RED, 1f) {
             sync()
             js("(function(){var b=document.querySelector('#video_info_form input[type=submit]');if(b.disabled)return 'Not ready yet';b.click();return ''})()") {
-                if (it.isEmpty()) { submitted = true; if (editId != null) saved() } else Toast.makeText(this, it, Toast.LENGTH_LONG).show()
+                if (it.isEmpty()) { submitted = true; if (editId != null) saved() else { doneTitle.text = "Uploading…"; doneInfo.text = ""; doneBar.progress = bar.progress; step(3) } } else Toast.makeText(this, it, Toast.LENGTH_LONG).show()
             }
         }
         column.pill("ⓘ  Upload rules", CARD) {
@@ -146,6 +150,17 @@ class UploadActivity : AppCompatActivity() {
             }
         }.layoutParams = LinearLayout.LayoutParams(-1, -2)
         val status = column.label("", 12f, MUTED)
+        donePage = column.box(top = 0)
+        donePage.box(CARD).apply {
+            doneTitle = label("Uploading…", 17f, bold = true)
+            doneBar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal)
+            addView(doneBar, LinearLayout.LayoutParams(-1, -2))
+            doneInfo = label("", 13f, MUTED)
+        }
+        donePage.pill("Close") { finish() }
+        // Right below the step tabs
+        column.removeView(donePage)
+        column.addView(donePage, column.indexOfChild(steps) + 1)
         column.label("Show website", 12f, MUTED).setOnClickListener { panel.visibility = View.GONE }
         step(if (editId == null) 1 else 2)
         if (editId != null) {
@@ -160,9 +175,21 @@ class UploadActivity : AppCompatActivity() {
                 js("(function(){var f=document.querySelector('[data-rdm-upload-file]');if(!f)return 'Upload form not found. Are you logged in?';return f.parentElement.innerText.slice(0,500)})()") { page ->
                     val percent = Regex("""(\d{1,3})%""").find(page)?.groupValues?.get(1)?.toInt()
                     if (percent != null) { bar.progress = percent; fileState.text = "$percent%" }
-                    status.text = if (submitted || "not found" in page) page else ""
-                    if (submitted) js("String(document.querySelector('#video_info_form').offsetParent===null)") {
-                        if (it == "true") step(3)
+                    status.text = if (!submitted && "not found" in page) page else ""
+                    if (submitted) {
+                        if (percent != null) doneBar.progress = percent
+                        doneInfo.text = page
+                        js("(function(){var e=Array.from(document.querySelectorAll('.generic-error,.field-error')).filter(function(x){return x.offsetParent}).map(function(x){return x.innerText.trim()}).filter(Boolean).join(', ');if(e)return e;var f=document.querySelector('#video_info_form');return !f||f.offsetParent===null?'OK':''})()") {
+                            if (it == "OK") {
+                                doneTitle.text = "Sent for review"
+                                doneBar.progress = 100
+                            } else if (it.isNotEmpty() && it != "null") {
+                                // The website refused it, so go back to fix the details
+                                submitted = false
+                                step(2)
+                                Toast.makeText(this@UploadActivity, it, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 }
             }
@@ -241,6 +268,7 @@ class UploadActivity : AppCompatActivity() {
         }
         filePage.visibility = if (n == 1) View.VISIBLE else View.GONE
         details.visibility = if (n == 2) View.VISIBLE else View.GONE
+        donePage.visibility = if (n == 3) View.VISIBLE else View.GONE
     }
 
     /** Copies the typed text to the page again, in case the page wasn't ready or replaced it. */
