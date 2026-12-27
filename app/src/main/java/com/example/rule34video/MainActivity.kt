@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
             "⚿  Account and password" to "page:account", "⊘  Content filters" to "page:filters",
             "♪  Notifications" to "page:notifications", "★  For you" to "page:foryou",
             "◐  Privacy" to "page:privacy")
-        group(rows, "Session", "→  Log in" to "my/", "⏻  Log out" to "logout/")
+        group(rows, "Session", "→  Log in" to "login/", "⏻  Log out" to "logout/")
     }
 
     private fun group(parent: LinearLayout, title: String, vararg items: Pair<String, String>) {
@@ -180,6 +180,7 @@ class MainActivity : AppCompatActivity() {
                 else if (path == "my/playlists/") startActivity(Intent(this, PlaylistsActivity::class.java))
                 else if (path == "my/messages/") startActivity(Intent(this, MessagesActivity::class.java))
                 else if (path == "my/stats/") startActivity(Intent(this, StatsActivity::class.java))
+                else if (path == "login/") startActivity(Intent(this, AuthActivity::class.java))
                 else if (path == "my/videos/") startActivity(Intent(this, UploadsActivity::class.java))
                 else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
                 else WebActivity.open(this, Http.SITE + path)
@@ -202,7 +203,7 @@ class MainActivity : AppCompatActivity() {
                     detail.text = "Tap to log in"
                     findViewById<ImageView>(R.id.ivMe).setImageResource(R.drawable.logo)
                     findViewById<View>(R.id.meCard).setOnClickListener {
-                        WebActivity.open(this@MainActivity, "${Http.SITE}my/")
+                        startActivity(Intent(this@MainActivity, AuthActivity::class.java))
                     }
                     return@launch
                 }
