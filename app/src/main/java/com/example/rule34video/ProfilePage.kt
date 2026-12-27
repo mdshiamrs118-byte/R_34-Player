@@ -130,7 +130,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl) else go("Log in")
         }
         val grid = View(activity)
-        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)).apply { marginEnd = activity.dp(6) })
+        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)).apply { marginEnd = activity.dp(6) })
         grid.setBackgroundResource(R.drawable.grid_button)
         grid.contentDescription = "Menu"
         grid.setOnClickListener { menu() }
@@ -163,7 +163,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             setPadding(pad, pad, pad, pad)
         }
         list.label(name, 14f, Color.BLACK, true)
-        val items = listOf("Profile", "Uploads", "Favourites", "Watch later", "History", "Playlists",
+        val items = listOf("Profile", "Uploads", "Favourites", "Playlists",
             "Subscriptions", "Messages", "Stats", "Settings")
         rows(list, items) { dialog.dismiss() }
         val foot = list.box(row = true, top = 6)
@@ -218,7 +218,8 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
             "Notifications" -> page("notifications")
             "For you" -> page("foryou")
             "Privacy" -> page("privacy")
-            "Favourites" -> site("my/favourites/videos/")
+            "Favourites" -> activity.startActivity(Intent(activity, FavouritesActivity::class.java)
+                .putExtra("name", name).putExtra("avatar", avatar).putExtra("cover", cover))
             "Watch later" -> site("my/favourites/videos-watch-later/")
             "History" -> site("my/history/")
             "Subscriptions" -> site("my/subscriptions/")

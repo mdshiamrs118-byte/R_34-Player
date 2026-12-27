@@ -26,7 +26,7 @@ import kotlinx.coroutines.sync.withPermit
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-class UploadsActivity : ScaledActivity() {
+open class UploadsActivity : ScaledActivity() {
     private lateinit var list: LinearLayout
     private var path = "my/videos/"
     private var job: Job? = null
@@ -42,6 +42,10 @@ class UploadsActivity : ScaledActivity() {
         val body = column.box(top = 0)
         body.setPadding(dp(12), dp(8), dp(12), 0)
         body.setPadding(dp(12), dp(12), dp(12), 0)
+        build(body)
+    }
+
+    protected open fun build(body: LinearLayout) {
         val cta = button("+ UPLOAD VIDEO", ON, 12.5f, 10f, 3f, 4f) { startActivity(Intent(this, UploadActivity::class.java)) }
         body.addView(cta, LinearLayout.LayoutParams(-1, dp(47)))
         val tabs = LinearLayout(this)
@@ -135,7 +139,7 @@ class UploadsActivity : ScaledActivity() {
             startActivity(Intent(this, MainActivity::class.java).putExtra("menu", true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
-        row.addView(grid, LinearLayout.LayoutParams(dp(40), dp(40)))
+        row.addView(grid, LinearLayout.LayoutParams(dp(32), dp(32)))
         column.addView(View(this).apply { setBackgroundColor(android.graphics.Color.BLACK) }, -1, dp(3))
     }
 
@@ -144,7 +148,7 @@ class UploadsActivity : ScaledActivity() {
         load()
     }
 
-    private fun load() {
+    protected open fun load() {
         job?.cancel()
         list.removeAllViews()
         val message = list.label("Loading…", 12f, MUTED)
@@ -247,14 +251,14 @@ class UploadsActivity : ScaledActivity() {
         }
     }
 
-    private fun px(value: Float) = value * resources.displayMetrics.density
+    protected fun px(value: Float) = value * resources.displayMetrics.density
 
-    private fun outline(color: Int, radius: Float, border: Float) = GradientDrawable().apply {
+    protected fun outline(color: Int, radius: Float, border: Float) = GradientDrawable().apply {
         setColor(color); cornerRadius = px(radius); setStroke(px(border).toInt(), android.graphics.Color.BLACK)
     }
 
     /** The HTML's solid offset shadow, at its exact size. */
-    private fun hard(color: Int, radius: Float, border: Float, shadow: Float) = LayerDrawable(
+    protected fun hard(color: Int, radius: Float, border: Float, shadow: Float) = LayerDrawable(
         arrayOf(outline(android.graphics.Color.BLACK, radius, border), outline(color, radius, border))
     ).apply {
         val o = px(shadow).toInt()
@@ -263,7 +267,7 @@ class UploadsActivity : ScaledActivity() {
     }
 
     // Sized in dp like the HTML, so the phone's font size setting can't stretch the layout
-    private fun plain(value: String, size: Float, color: Int = android.graphics.Color.BLACK) = TextView(this).apply {
+    protected fun plain(value: String, size: Float, color: Int = android.graphics.Color.BLACK) = TextView(this).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
         setTextColor(color)
@@ -271,7 +275,7 @@ class UploadsActivity : ScaledActivity() {
         layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
 
-    private fun button(label: String, color: Int, size: Float, radius: Float, border: Float, shadow: Float,
+    protected fun button(label: String, color: Int, size: Float, radius: Float, border: Float, shadow: Float,
                        click: () -> Unit) = plain(label, size).apply {
         gravity = Gravity.CENTER
         includeFontPadding = false
