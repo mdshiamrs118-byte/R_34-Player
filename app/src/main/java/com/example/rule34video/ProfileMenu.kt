@@ -12,6 +12,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.bitmap.CenterCrop
+import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
 import com.example.rule34video.data.Http
@@ -63,7 +65,21 @@ fun showProfileMenu(activity: Activity, anchor: View) {
             cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         }
     }
-    card.addView(banner, -1, -2)
+    // Your cover picture behind the header; the gradient stays if it can't load
+    val header = FrameLayout(activity)
+    card.addView(header, -1, px(54f))
+    if (MenuData.cover.isNotEmpty()) ImageView(activity).let {
+        header.addView(it, -1, -1)
+        val r = 11f * unit
+        Glide.with(activity).load(source(MenuData.cover))
+            .transform(CenterCrop(), GranularRoundedCorners(r, r, 0f, 0f)).into(it)
+        banner.background = null
+        header.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#FF5CA8"), Color.parseColor("#FF9F43"))).apply {
+            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        }
+    }
+    header.addView(banner, -1, -1)
     val face = ImageView(activity).apply {
         background = box(Color.parseColor("#FFE966"), 17f, 2.5f)
         setPadding(px(2.5f), px(2.5f), px(2.5f), px(2.5f))
@@ -71,7 +87,10 @@ fun showProfileMenu(activity: Activity, anchor: View) {
     banner.addView(face, px(34f), px(34f))
     Glide.with(activity).load(if (MenuData.avatar.isEmpty()) null else source(MenuData.avatar))
         .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
-    banner.addView(text(MenuData.name, 13f).apply { setPadding(px(8f), 0, 0, 0) },
+    banner.addView(text(MenuData.name, 13f).apply {
+        setPadding(px(8f), 0, 0, 0)
+        setShadowLayer(px(4f).toFloat(), 0f, 0f, Color.WHITE)
+    },
         LinearLayout.LayoutParams(0, -2, 1f))
     val close = text("×", 15f).apply {
         gravity = Gravity.CENTER
