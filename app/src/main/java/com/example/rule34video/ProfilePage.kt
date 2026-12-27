@@ -1,6 +1,11 @@
 package com.example.rule34video
 
 import android.app.Dialog
+import com.bumptech.glide.load.model.LazyHeaders
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.Glide
+import android.widget.ImageView
+import android.widget.FrameLayout
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -25,6 +30,9 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
     private var sub = "Loading..."
     private var publicUrl = ""
     private var loggedIn = false
+    private var avatar = ""
+    private var cover = ""
+    private var subscribers = ""
     private var counts = listOf<Pair<String, String>>()
     private var job: Job? = null
     var inSettings = false
@@ -56,10 +64,13 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
                 loggedIn = id != null
                 if (id == null) {
                     name = "Not logged in"; sub = "Tap to log in"; publicUrl = ""; counts = emptyList()
+                    avatar = ""; cover = ""; subscribers = ""
                 } else {
                     publicUrl = "${Http.SITE}members/$id/"
                     val html = repository.html(publicUrl)
-                    name = MemberParser.profile(html, id.toLong()).name
+                    val member = MemberParser.profile(html, id.toLong())
+                    name = member.name
+                    avatar = member.avatar; cover = member.cover; subscribers = member.stats
                     sub = "View public profile"
                     counts = MemberParser.counts(html).filterKeys { it.isNotEmpty() && it != "Overview" }
                         .map { it.key to it.value.ifEmpty { "0" } }
@@ -79,25 +90,51 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         setStroke(activity.dp(3), Color.BLACK)
     }
 
+    private fun source(url: String) = GlideUrl(url, LazyHeaders.Builder()
+        .addHeader("Referer", Http.SITE).addHeader("User-Agent", Http.USER_AGENT).build())
+
     private fun render() {
         box.removeAllViews()
-        val banner = box.box(row = true, top = 0)
-        banner.background = shape(intArrayOf(Color.parseColor("#FF5CA8"), Color.parseColor("#5CE1E6")), 12)
+        // Cover picture behind, with the gradient showing if it can't load
+        val frame = FrameLayout(activity)
+        frame.background = shape(intArrayOf(Color.parseColor("#FF5CA8"), Color.parseColor("#5CE1E6")), 12)
+        frame.clipToOutline = true
+        box.addView(frame, LinearLayout.LayoutParams(-1, activity.dp(140)))
+        val picture = ImageView(activity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        frame.addView(picture, FrameLayout.LayoutParams(-1, -1))
+        if (cover.isNotEmpty()) Glide.with(activity).load(source(cover)).into(picture)
+        frame.foreground = shape(intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT), 12)
+        val banner = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
+        frame.addView(banner, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         val pad = activity.dp(10)
         banner.setPadding(pad, pad, pad, pad)
         banner.pill("←", CARD) { back() }
+        val face = ImageView(activity)
+        banner.addView(face, LinearLayout.LayoutParams(activity.dp(52), activity.dp(52)).apply { marginStart = activity.dp(6) })
+        Glide.with(activity).load(if (avatar.isEmpty()) null else source(avatar))
+            .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
         val info = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         banner.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = activity.dp(8) })
+        info.background = activity.neo(Color.WHITE)
+        info.setPadding(activity.dp(8), activity.dp(3), activity.dp(10), activity.dp(5))
         info.label(name, 16f, Color.BLACK, true)
         info.label(sub, 11f, Color.BLACK, true)
         info.setOnClickListener {
             if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl) else go("Log in")
         }
         val grid = View(activity)
-        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)).apply { marginEnd = activity.dp(6) })
-        grid.setBackgroundResource(R.drawable.ic_grid)
+        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)).apply { marginEnd = activity.dp(6) })
+        grid.setBackgroundResource(R.drawable.grid_button)
         grid.contentDescription = "Menu"
         grid.setOnClickListener { menu() }
+
+        if (loggedIn) {
+            val row = box.box(row = true, top = 10)
+            val label = subscribers.ifEmpty { "0 Subscribers" }
+            row.pill(label, Color.parseColor("#FF5CA8"), 1f) {
+                if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl)
+            }
+        }
 
         counts.chunked(2).forEach { pair ->
             val row = box.box(row = true, top = 10)
@@ -141,7 +178,9 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
         items.forEach { item ->
             val count = counts.firstOrNull { it.first.equals(item, true) }?.second
             val row = parent.label(if (count == null) item else "$item  ($count)", 13f, Color.BLACK, true)
-            row.setPadding(activity.dp(8), activity.dp(9), activity.dp(8), activity.dp(9))
+            row.background = activity.neo(Color.WHITE)
+            row.setPadding(activity.dp(10), activity.dp(8), activity.dp(13), activity.dp(11))
+            (row.layoutParams as LinearLayout.LayoutParams).apply { width = -1; topMargin = activity.dp(5) }
             row.setOnClickListener {
                 before()
                 // "Profile" means this screen in the menu, and editing the profile inside settings

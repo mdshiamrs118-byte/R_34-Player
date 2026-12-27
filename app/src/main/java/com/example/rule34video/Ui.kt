@@ -19,6 +19,16 @@ val MUTED = Color.parseColor("#333333")
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 fun Context.round(color: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(7).toFloat(); setStroke(dp(2), Color.BLACK) }
 
+fun Context.neo(color: Int, radius: Int = 7): android.graphics.drawable.LayerDrawable {
+    fun shape(fill: Int) = GradientDrawable().apply {
+        setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(2), Color.BLACK)
+    }
+    return android.graphics.drawable.LayerDrawable(arrayOf(shape(Color.BLACK), shape(color))).apply {
+        setLayerInset(0, dp(3), dp(3), 0, 0)
+        setLayerInset(1, 0, 0, dp(3), dp(3))
+    }
+}
+
 fun ViewGroup.box(color: Int = 0, row: Boolean = false, top: Int = 8): LinearLayout = LinearLayout(context).also {
     it.orientation = if (row) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
     it.gravity = Gravity.CENTER_VERTICAL
@@ -37,8 +47,8 @@ fun ViewGroup.label(value: String, size: Float = 14f, color: Int = Color.BLACK, 
 fun ViewGroup.pill(value: String, color: Int = CHIP, weight: Float = 0f, click: () -> Unit): TextView =
     label(value, 14f, Color.BLACK, true).also {
         it.gravity = Gravity.CENTER
-        it.background = context.round(color)
-        it.setPadding(context.dp(14), context.dp(12), context.dp(14), context.dp(12))
+        it.background = context.neo(color)
+        it.setPadding(context.dp(12), context.dp(10), context.dp(15), context.dp(13))
         it.layoutParams = LinearLayout.LayoutParams(if (weight > 0) 0 else -2, -2, weight)
             .apply { setMargins(context.dp(2), context.dp(4), context.dp(2), context.dp(4)) }
         it.setOnClickListener { click() }
