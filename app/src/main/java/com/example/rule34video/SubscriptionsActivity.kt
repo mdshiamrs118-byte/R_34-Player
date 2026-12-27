@@ -18,11 +18,34 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
 
+class Person(val name: String, val url: String, val avatar: String)
+
+/** Everyone you're subscribed to, from all pages of the site's list. */
+suspend fun fetchMembers(): List<Person> {
+    val people = LinkedHashMap<String, Person>()
+    var page = 1
+    var pageName: String? = null
+    do {
+        val more = if (page > 1) "&$pageName=$page" else ""
+        val html = VideoRepository().html("${Http.SITE}my/subscriptions/?view=members$more")
+        if (page == 1) pageName = Regex("""(from[a-z_]*)[:=]0?2\b""").find(html)?.groupValues?.get(1)
+        val fresh = Jsoup.parse(html, Http.SITE)
+            .select("#list_members_subscriptions_my_subscriptions_items .item.ma-subrow")
+            .toList().map {
+                Person(it.attr("data-title"), it.selectFirst("a.ma-row__t")?.absUrl("href").orEmpty(),
+                    it.selectFirst("img")?.absUrl("src").orEmpty())
+            }.filter { it.url !in people }
+        fresh.forEach { people[it.url] = it }
+        page++
+    } while (fresh.isNotEmpty() && pageName != null && page <= 50)
+    return people.values.toList()
+}
+
 /** New videos and subscribed members, as two tabs of one page. */
 class SubscriptionsActivity : FavouritesActivity() {
-    private class Person(val name: String, val url: String, val avatar: String)
-
     override val paths: List<Pair<String, String>> get() = listOf("New videos" to "my/subscriptions/")
+    override fun paged(target: String) = true
+
     private val people = LinkedHashMap<String, Person>()
     private var state = "LOADING..."
     private var job: Job? = null
@@ -43,21 +66,8 @@ class SubscriptionsActivity : FavouritesActivity() {
         state = "LOADING..."
         job = lifecycleScope.launch {
             try {
-                var page = 1
-                var pageName: String? = null
-                do {
-                    val more = if (page > 1) "&$pageName=$page" else ""
-                    val html = VideoRepository().html("${Http.SITE}my/subscriptions/?view=members$more")
-                    if (page == 1) pageName = Regex("""(from[a-z_]*)[:=]0?2\b""").find(html)?.groupValues?.get(1)
-                    val fresh = Jsoup.parse(html, Http.SITE)
-                        .select("#list_members_subscriptions_my_subscriptions_items .item.ma-subrow")
-                        .toList().map {
-                            Person(it.attr("data-title"), it.selectFirst("a.ma-row__t")?.absUrl("href").orEmpty(),
-                                it.selectFirst("img")?.absUrl("src").orEmpty())
-                        }.filter { it.url !in people }
-                    fresh.forEach { people[it.url] = it }
-                    page++
-                } while (fresh.isNotEmpty() && pageName != null && page <= 50)
+                fetchMembers().forEach { people[it.url] = it }
+                MenuData.members = people.size
                 state = ""
             } catch (e: CancellationException) {
                 throw e

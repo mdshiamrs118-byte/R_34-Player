@@ -94,6 +94,13 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
                 name = "Could not load"; sub = e.message.orEmpty()
             }
             render()
+            try {
+                MenuData.members = if (loggedIn) fetchMembers().size else null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The menu just shows no number
+            }
         }
     }
 

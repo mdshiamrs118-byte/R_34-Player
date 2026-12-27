@@ -79,7 +79,8 @@ object MemberParser {
             item(
                 url = link.absUrl("href"),
                 title = card.attr("data-title").ifEmpty { link.attr("title").ifEmpty { image?.attr("alt").orEmpty() } },
-                thumbnail = image?.absUrl("src").orEmpty(),
+                thumbnail = listOf("data-original", "data-rd-jpg", "data-src", "src")
+                    .mapNotNull { image?.absUrl(it) }.firstOrNull { it.startsWith("http") }.orEmpty(),
                 duration = card.selectFirst(".ma-dur, .time")?.text().orEmpty()
             )
         }.distinctBy { it.url }

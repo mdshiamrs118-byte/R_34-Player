@@ -39,6 +39,11 @@ open class FavouritesActivity : UploadsActivity() {
 
     override fun build(body: LinearLayout) {
         path = paths.first().second
+        val scroll = body.parent.parent as android.widget.ScrollView
+        scroll.viewTreeObserver.addOnScrollChangedListener {
+            val left = scroll.getChildAt(0).height - scroll.height - scroll.scrollY
+            if (!other && left < dp(600) && paged(path) && found[path] != null) fetch(path)
+        }
         tabs = LinearLayout(this)
         body.addView(tabs, LinearLayout.LayoutParams(-1, -2))
         val search = EditText(this).apply {
@@ -64,29 +69,40 @@ open class FavouritesActivity : UploadsActivity() {
         draw()
     }
 
+    /** Long lists load a page at a time as you scroll, instead of all at once. */
+    protected open fun paged(target: String) = target == "my/history/"
+
     override fun load() {
-        found.clear()
-        failed.clear()
-        paths.forEach { fetch(it.second) }
+        // Keeps what is already shown, and your place in it, when you come back from a video
+        paths.filter { it.second !in found }.forEach { fetch(it.second) }
     }
 
+    private val nextPage = mutableMapOf<String, Int>()
+    private val pageNames = mutableMapOf<String, String?>()
+    private val ended = mutableSetOf<String>()
+
     private fun fetch(target: String) {
-        if (!loading.add(target)) return
+        if (target in ended || !loading.add(target)) return
         lifecycleScope.launch {
             try {
                 val all = LinkedHashMap<String, VideoItem>()
-                var page = 1
-                var pageName: String? = null
+                found[target]?.forEach { all[it.url] = it }
                 do {
-                    val more = if (page > 1) "?$pageName=$page" else ""
+                    val page = nextPage[target] ?: 1
+                    val more = if (page > 1) "?${pageNames[target]}=$page" else ""
                     val html = VideoRepository().html(Http.SITE + target + more)
-                    if (page == 1) pageName = Regex("""(from[a-z_]*)[:=]0?2\b""").find(html)?.groupValues?.get(1)
+                    if (page == 1) pageNames[target] =
+                        Regex("""(from[a-z_]*)[:=]0?2\b""").find(html)?.groupValues?.get(1)
                     val fresh = MemberParser.accountVideos(html).filter { it.url !in all }
                     fresh.forEach { all[it.url] = it }
                     found[target] = all.values.toList()
-                    draw()
-                    page++
-                } while (fresh.isNotEmpty() && pageName != null && page <= 20)
+                    nextPage[target] = page + 1
+                    if (fresh.isEmpty() || pageNames[target] == null || page >= 50) ended.add(target)
+                    // Later pages only add their own cards, so the list doesn't rebuild and stutter
+                    if (page == 1) draw()
+                    else if (target == path && !other) fresh.filter { it.title.contains(query, true) }.forEach { card(it) }
+                } while (!paged(target) && target !in ended)
+                if (!paged(target)) draw()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -103,7 +119,7 @@ open class FavouritesActivity : UploadsActivity() {
         paths.forEach { (title, target) ->
             val count = found[target]?.size
             val on = target == path && !other
-            val text = if (count == null || title == "History") title else "$title ($count)"
+            val text = if (count == null || paged(target)) title else "$title ($count)"
             val tab = button(text, if (on) RED else Color.WHITE, 9.5f, 8f, 2.5f, if (on) 1.5f else 2.5f) {
                 path = target; other = false; draw()
             }

@@ -25,6 +25,7 @@ object MenuData {
     var cover = ""
     var loggedIn = false
     var counts = listOf<Pair<String, String>>()
+    var members: Int? = null
 }
 
 private fun source(url: String) = GlideUrl(url, LazyHeaders.Builder()
@@ -120,7 +121,9 @@ fun showProfileMenu(activity: Activity, anchor: View) {
         list.addView(row, LinearLayout.LayoutParams(-1, px(29f)).apply { bottomMargin = px(3f) })
         row.addView(text(item, 11f), LinearLayout.LayoutParams(0, -2, 1f))
         val key = keys[item] ?: continue
-        val count = MenuData.counts.firstOrNull { it.first.contains(key, true) }?.second ?: continue
+        // Subscriptions shows how many members you follow
+        val count = (if (item == "Subscriptions") MenuData.members?.toString()
+            else MenuData.counts.firstOrNull { it.first.contains(key, true) }?.second) ?: continue
         row.addView(text(count, 10f).apply {
             background = box(Color.parseColor("#00F0B5"), 5f, 1.5f)
             setPadding(px(6f), px(1f), px(6f), px(2f))
