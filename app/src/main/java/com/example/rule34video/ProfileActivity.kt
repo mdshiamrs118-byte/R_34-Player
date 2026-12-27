@@ -59,7 +59,7 @@ class ProfileActivity : ScaledActivity() {
         column.addView(TextView(this).apply {
             text = "Edit profile"
             textSize = 22f
-            setTextColor(-1)
+            setTextColor(android.graphics.Color.BLACK)
         })
         title("Loading…")
 
@@ -117,7 +117,7 @@ class ProfileActivity : ScaledActivity() {
                 name == "avatar_delete" || name == "cover_delete" -> {
                     val remove = SwitchMaterial(this).apply {
                         text = if (name == "avatar_delete") "Remove the picture" else "Remove the cover"
-                        setTextColor(-1)
+                        setTextColor(android.graphics.Color.BLACK)
                     }
                     column.addView(remove)
                     values.add(name to { if (remove.isChecked) field.attr("value").ifEmpty { "1" } else "" })
@@ -152,7 +152,7 @@ class ProfileActivity : ScaledActivity() {
         val long = field.tagName() == "textarea"
         if (long) input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         input.setText(if (long) field.wholeText() else field.attr("value"))
-        input.setTextColor(-1)
+        input.setTextColor(android.graphics.Color.BLACK)
         input.textSize = 15f
         box(input)
         values.add(name to { input.text.toString() })

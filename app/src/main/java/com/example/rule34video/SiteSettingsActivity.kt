@@ -72,7 +72,7 @@ class SiteSettingsActivity : ScaledActivity() {
         parent.addView(SwitchMaterial(this).apply {
             text = label
             textSize = 15f
-            setTextColor(-1)
+            setTextColor(android.graphics.Color.BLACK)
             isChecked = on
             setPadding(0, 32, 0, 0)
             setOnCheckedChangeListener { _, checked -> change(checked) }
@@ -197,7 +197,7 @@ class SiteSettingsActivity : ScaledActivity() {
         val box = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or type
             setText(value)
-            setTextColor(-1)
+            setTextColor(android.graphics.Color.BLACK)
         }
         parent.addView(box, LinearLayout.LayoutParams(-1, -2))
         return box

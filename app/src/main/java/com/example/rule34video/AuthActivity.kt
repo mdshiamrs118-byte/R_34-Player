@@ -105,7 +105,7 @@ class AuthActivity : ScaledActivity() {
             val field = fields.getJSONObject(n)
             val type = field.optString("type")
             if (type == "checkbox" || type == "radio") {
-                val box = CheckBox(this).apply { text = field.optString("label"); setTextColor(-1); isChecked = field.optBoolean("checked") }
+                val box = CheckBox(this).apply { text = field.optString("label"); setTextColor(android.graphics.Color.BLACK); isChecked = field.optBoolean("checked") }
                 column.addView(box); inputs.add(box)
                 continue
             }

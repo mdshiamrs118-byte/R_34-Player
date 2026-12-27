@@ -35,7 +35,7 @@ class PlaylistActivity : ScaledActivity() {
         val name = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         val heading = TextView(this).apply {
             textSize = 20f
-            setTextColor(-1)
+            setTextColor(android.graphics.Color.BLACK)
             setPadding(24, 24, 24, 24)
             text = name
         }

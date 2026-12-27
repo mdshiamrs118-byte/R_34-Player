@@ -174,10 +174,10 @@ class MessagesActivity : ScaledActivity() {
             val bubble = TextView(this).apply {
                 this.text = "$text\n${item.select("small").text()}" + if (mine) "  ✎" else ""
                 textSize = 15f
-                setTextColor(-1)
+                setTextColor(android.graphics.Color.BLACK)
                 maxWidth = resources.displayMetrics.widthPixels * 3 / 4
                 setPadding(dp(12), dp(8), dp(12), dp(8))
-                background = GradientDrawable().apply { setColor(if (mine) ON else CARD); cornerRadius = dp(10).toFloat() }
+                background = GradientDrawable().apply { setColor(if (mine) ON else CARD); cornerRadius = dp(10).toFloat(); setStroke(dp(2), android.graphics.Color.BLACK) }
             }
             list.addView(bubble, LinearLayout.LayoutParams(-2, -2).apply {
                 gravity = if (mine) Gravity.END else Gravity.START
