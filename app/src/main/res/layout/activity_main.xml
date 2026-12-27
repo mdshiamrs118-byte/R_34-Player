@@ -2,21 +2,23 @@
     android:layout_width="match_parent" android:layout_height="match_parent">
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
         android:orientation="horizontal">
-        <FrameLayout android:layout_width="36dp" android:layout_height="match_parent" android:background="#000000"
-        android:paddingEnd="3dp">
-    <LinearLayout android:id="@+id/bottomNav" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="6dp" android:background="#FFFFFF">
-        <com.example.rule34video.ui.VerticalText android:id="@+id/navHome" android:layout_width="26dp" android:layout_height="68dp"
-            android:layout_marginTop="6dp" android:background="@drawable/nav_button" android:text="Home" android:textSize="9sp"
+        <FrameLayout android:id="@+id/railWrap" android:layout_width="36dp" android:layout_height="match_parent"
+            android:background="#000000" android:paddingEnd="3dp">
+        <LinearLayout android:id="@+id/rail" android:tag="bottomInset" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal"
+            android:paddingBottom="8dp" android:background="#FFFFFF">
+        <com.example.rule34video.ui.VerticalText android:id="@+id/railAll" android:layout_width="26dp" android:layout_height="48dp"
+            android:layout_marginTop="6dp" android:background="@drawable/nav_button" android:text="All" android:textSize="9sp"
             android:textStyle="bold" android:textColor="#000000" android:clickable="true" android:focusable="true" />
-        <com.example.rule34video.ui.VerticalText android:id="@+id/navSearch" android:layout_width="26dp" android:layout_height="68dp"
-            android:layout_marginTop="6dp" android:background="@drawable/nav_button" android:text="Search" android:textSize="9sp"
+        <com.example.rule34video.ui.VerticalText android:id="@+id/railForYou" android:layout_width="26dp" android:layout_height="72dp"
+            android:layout_marginTop="6dp" android:background="@drawable/nav_button" android:text="For You" android:textSize="9sp"
             android:textStyle="bold" android:textColor="#000000" android:clickable="true" android:focusable="true" />
-        <com.example.rule34video.ui.VerticalText android:id="@+id/navSettings" android:layout_width="26dp" android:layout_height="68dp"
-            android:layout_marginTop="6dp" android:background="@drawable/nav_button" android:text="Settings" android:textSize="9sp"
-            android:textStyle="bold" android:textColor="#000000" android:clickable="true" android:focusable="true" />
-    </LinearLayout>
-    </FrameLayout>
+        <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/railAvatar" android:layout_width="28dp" android:layout_height="28dp"
+            android:background="@drawable/avatar" android:gravity="center" android:text="ME" android:textColor="#000000"
+            android:textSize="9sp" android:textStyle="bold" android:contentDescription="Profile" />
+        </LinearLayout>
+        </FrameLayout>
         <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
             <include android:id="@+id/homeFeed" layout="@layout/view_feed" />
             <include android:id="@+id/forYouFeed" layout="@layout/view_feed" android:visibility="gone" />

@@ -1,5 +1,7 @@
 package com.example.rule34video
 
+import android.view.ViewGroup
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import com.example.rule34video.util.HtmlParser
@@ -35,7 +37,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var home: Feed
     private lateinit var results: Feed
     private lateinit var search: EditText
-    private lateinit var nav: BottomBar
     private lateinit var topBar: View
     private lateinit var forYou: Feed
     private var onForYou = false
@@ -54,7 +55,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         drawBehindNavigationBar()
         topBar = findViewById(R.id.topBar)
-        nav = BottomBar(findViewById(R.id.bottomNav), ::onNav)
+        findViewById<View>(R.id.railAll).setOnClickListener {
+            if (tab == R.id.navHome && !onForYou) { showBars(true); home.topOrRefresh() } else switchHome(false)
+        }
+        findViewById<View>(R.id.railForYou).setOnClickListener { switchHome(true) }
+        findViewById<View>(R.id.railAvatar).setOnClickListener { select(R.id.navSettings) }
         search = findViewById(R.id.searchInput)
         findViewById<View>(R.id.topSearch).setOnClickListener { onNav(R.id.navSearch) }
 
@@ -107,7 +112,7 @@ class MainActivity : AppCompatActivity() {
         topBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val height = bottom - top
             topBar.post {
-                findViewById<View>(R.id.bottomNav).updatePadding(top = height)
+                findViewById<View>(R.id.rail).updatePadding(top = height)
                 home.setTopInset(height)
                 forYou.setTopInset(height)
                 results.setTopInset(height)
@@ -131,6 +136,7 @@ class MainActivity : AppCompatActivity() {
 
         select(savedInstanceState?.getInt("tab")
             ?: if (startQuery.isEmpty()) R.id.navHome else R.id.navSearch)
+        loadProfileCard()
         home.load()
         if (query.isNotEmpty()) results.load()
     }
@@ -224,6 +230,7 @@ class MainActivity : AppCompatActivity() {
                 val html = repository.html(url)
                 val me = MemberParser.profile(html, id.toLong())
                 name.text = me.name
+                findViewById<TextView>(R.id.railAvatar).text = me.name.take(2).uppercase()
                 detail.text = MemberParser.counts(html).filterKeys { it.isNotEmpty() && it != "Overview" }
                     .entries.joinToString("   •   ") { "${it.value.ifEmpty { "0" }} ${it.key}" }
                 val avatar = GlideUrl(me.avatar, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
@@ -257,7 +264,8 @@ class MainActivity : AppCompatActivity() {
         search.visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.btnTags).visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.settingsPanel).visibility = visible(id == R.id.navSettings)
-        nav.highlight(id)
+        findViewById<View>(R.id.railAll).isSelected = id == R.id.navHome && !onForYou
+        findViewById<View>(R.id.railForYou).isSelected = id == R.id.navHome && onForYou
         updatePanel()
         showBars(true)
     }
@@ -265,9 +273,6 @@ class MainActivity : AppCompatActivity() {
     private fun showHomeTabs() {
         val box = findViewById<LinearLayout>(R.id.homeTabs)
         box.removeAllViews()
-        val tabs = box.box(row = true, top = 0)
-        tabs.pill("All", if (onForYou) CHIP else ON) { switchHome(false) }
-        tabs.pill("For You", if (onForYou) ON else CHIP) { switchHome(true) }
         if (!onForYou || sorts.isEmpty()) return
         val scroller = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val row = LinearLayout(this)
@@ -349,10 +354,19 @@ class MainActivity : AppCompatActivity() {
         if (dy > 8) showBars(false) else if (dy < -8) showBars(true)
     }
 
+    private var railAnimator: ValueAnimator? = null
+
     private fun showBars(show: Boolean) {
-        nav.show(show)
         if (show == barsShown) return
         barsShown = show
+        val rail = findViewById<View>(R.id.railWrap)
+        val params = rail.layoutParams as ViewGroup.MarginLayoutParams
+        railAnimator?.cancel()
+        railAnimator = ValueAnimator.ofInt(params.marginStart, if (show) 0 else -rail.width).apply {
+            duration = 200
+            addUpdateListener { params.marginStart = it.animatedValue as Int; rail.layoutParams = params }
+            start()
+        }
         topBar.animate().translationY(if (show) 0f else -topBar.height.toFloat()).setDuration(200).start()
     }
 
