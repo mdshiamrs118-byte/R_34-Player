@@ -57,12 +57,22 @@ class MessagesActivity : ScaledActivity() {
         body.setPadding(dp(12), dp(12), dp(12), 0)
         val tabs = body.box(row = true, top = 0)
         val unread = rows.count { it.attr("data-unread") != "0" }
-        tabs.pill("All", if (unreadOnly) CHIP else ON) { unreadOnly = false; listHeader(); drawList() }
-        tabs.pill("Unread ($unread)", if (unreadOnly) ON else CHIP) { unreadOnly = true; listHeader(); drawList() }
+        fun tab(label: String, unreadTab: Boolean) {
+            val on = unreadOnly == unreadTab
+            val view = key(label, if (on) RED else CARD, 9.5f, 8f, 2.5f, if (on) 1.5f else 2.5f) {
+                unreadOnly = unreadTab; listHeader(); drawList()
+            }
+            tabs.addView(view, LinearLayout.LayoutParams(0, dp(33), 1f).apply { marginEnd = dp(4) })
+        }
+        tab("All", false)
+        tab("Unread ($unread)", true)
         val search = body.field("🔍  Search conversations")
         search.setText(query)
         search.background = hardShadow(CARD, 9f, 3f, 3f)
         search.setSingleLine()
+        search.textSize = 11.5f
+        search.setPadding(dp(12), 0, dp(12), dp(3))
+        search.layoutParams = LinearLayout.LayoutParams(-1, dp(39)).apply { topMargin = dp(10) }
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable) { query = s.toString(); drawList() }
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -77,7 +87,7 @@ class MessagesActivity : ScaledActivity() {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) }
             setOnClickListener { WebActivity.open(this@MessagesActivity, "${Http.SITE}members/$userId/") }
         }
-        head.pill("⋮") {
+        val options = key("⋮", CARD, 15f, 6f, 2.5f, 2f) {
             AlertDialog.Builder(this).setItems(arrayOf("Ignore", "Delete history")) { _, which ->
                 val action = if (which == 0) "ignore_conversation" else "delete_conversation"
                 AlertDialog.Builder(this)
@@ -93,10 +103,34 @@ class MessagesActivity : ScaledActivity() {
                     }.show()
             }.show()
         }
+        head.addView(options, LinearLayout.LayoutParams(dp(32), dp(32)))
+        head.background = hardShadow(CARD, 12f, 3f, 4f)
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.setPadding(dp(10), dp(8), dp(14), dp(12))
         val bar = root.box(row = true)
+        bar.gravity = Gravity.CENTER_VERTICAL
         input = bar.field("Write a message")
-        input.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        bar.pill("➤", RED) { send() }
+        input.layoutParams = LinearLayout.LayoutParams(0, dp(39), 1f)
+        input.background = hardShadow(CARD, 9f, 3f, 3f)
+        input.textSize = 12f
+        input.setPadding(dp(12), 0, dp(12), dp(3))
+        val go = key("➤", RED, 14f, 8f, 2.5f, 2.5f) { send() }
+        bar.addView(go, LinearLayout.LayoutParams(dp(42), dp(39)).apply { marginStart = dp(6) })
+    }
+
+    /** The same bordered, press-down button as the other pages. */
+    private fun key(label: String, color: Int, size: Float, radius: Float, border: Float, shadow: Float,
+                    click: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = size
+        setTextColor(android.graphics.Color.BLACK)
+        typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
+        includeFontPadding = false
+        gravity = Gravity.CENTER
+        background = hardShadow(color, radius, border, shadow)
+        setPadding(0, 0, dp(2), dp(2))
+        setOnClickListener { click() }
+        sink()
     }
 
     private fun send() {
