@@ -23,7 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
-class TagsActivity : AppCompatActivity() {
+class TagsActivity : ScaledActivity() {
 
     private val tags = mutableListOf<Tag>()
     private var group = ""

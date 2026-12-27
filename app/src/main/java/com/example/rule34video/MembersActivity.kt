@@ -50,7 +50,7 @@ fun AppCompatActivity.subscriptionTabs(parent: LinearLayout, onMembers: Boolean)
     return buttons[1]
 }
 
-class MembersActivity : AppCompatActivity() {
+class MembersActivity : ScaledActivity() {
 
     private val all = mutableListOf<Subscription>()
     private var shown = listOf<Subscription>()

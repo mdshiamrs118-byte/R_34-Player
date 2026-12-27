@@ -14,7 +14,7 @@ import com.example.rule34video.data.Http
 import org.json.JSONObject
 
 /** Native log in, sign up, password reset and resend. A hidden page sends the site's own form. */
-class AuthActivity : AppCompatActivity() {
+class AuthActivity : ScaledActivity() {
     private lateinit var web: WebView
     private lateinit var column: LinearLayout
     private lateinit var message: TextView

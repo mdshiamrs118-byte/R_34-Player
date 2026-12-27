@@ -7,7 +7,7 @@ object Settings {
 
     private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun columns(context: Context) = prefs(context).getInt(COLUMNS, 2).coerceIn(1, 6)
+    fun columns(context: Context) = prefs(context).getInt(COLUMNS, 1).coerceIn(1, 6)
 
     fun endless(context: Context) = prefs(context).getBoolean("endless", true)
 

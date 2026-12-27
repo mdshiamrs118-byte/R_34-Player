@@ -18,7 +18,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 /** The conversation list, or one chat when started with a "url". */
-class MessagesActivity : AppCompatActivity() {
+class MessagesActivity : ScaledActivity() {
     private var chat: String? = null
     private lateinit var top: LinearLayout
     private lateinit var list: LinearLayout

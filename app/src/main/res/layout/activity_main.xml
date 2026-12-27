@@ -56,18 +56,18 @@
     <LinearLayout android:id="@+id/topBar" android:focusableInTouchMode="true" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical"
         android:background="@color/app_background" android:paddingBottom="4dp">
-        <LinearLayout android:id="@+id/titleRow" android:layout_width="match_parent" android:layout_height="48dp"
+        <LinearLayout android:id="@+id/titleRow" android:layout_width="match_parent" android:layout_height="32dp"
             android:gravity="center_vertical" android:paddingHorizontal="8dp">
-            <TextView android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/neo_logo"
+            <TextView android:layout_width="24dp" android:layout_height="24dp" android:background="@drawable/neo_logo"
                 android:gravity="center" android:text="▶" android:textColor="#000000" android:textSize="10sp" />
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:layout_marginStart="8dp" android:text="@string/app_name" android:textAllCaps="true"
-                android:maxLines="1" android:textColor="#000000" android:textSize="14sp" android:fontFamily="sans-serif-black" />
-            <TextView android:id="@+id/topSearch" android:layout_width="wrap_content" android:layout_height="32dp"
+                android:maxLines="1" android:textColor="#000000" android:textSize="12sp" android:fontFamily="sans-serif-black" />
+            <TextView android:id="@+id/topSearch" android:layout_width="wrap_content" android:layout_height="22dp"
                 android:background="@drawable/neo_button" android:gravity="center" android:paddingHorizontal="10dp"
-                android:text="SEARCH" android:textColor="#000000" android:textSize="10sp" android:textStyle="bold" />
+                android:text="SEARCH" android:textColor="#000000" android:textSize="9sp" android:textStyle="bold" />
         </LinearLayout>
-        <View android:id="@+id/topLine" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginBottom="4dp"
+        <View android:id="@+id/topLine" android:layout_width="match_parent" android:layout_height="3dp"
             android:background="#000000" />
                 <LinearLayout android:id="@+id/searchRow" android:layout_width="match_parent" android:layout_height="52dp"
             android:gravity="center_vertical" android:paddingHorizontal="10dp" android:background="#FFFFFF" android:visibility="gone">

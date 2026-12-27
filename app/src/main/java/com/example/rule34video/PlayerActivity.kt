@@ -49,7 +49,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-class PlayerActivity : AppCompatActivity() {
+class PlayerActivity : ScaledActivity() {
 
     private var player: ExoPlayer? = null
     private var streams = emptyList<Stream>()

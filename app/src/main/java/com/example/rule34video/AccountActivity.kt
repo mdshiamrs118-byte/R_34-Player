@@ -19,7 +19,7 @@ import com.example.rule34video.util.MemberParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class AccountActivity : AppCompatActivity() {
+class AccountActivity : ScaledActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

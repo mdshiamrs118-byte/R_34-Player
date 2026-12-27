@@ -17,7 +17,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 /** The playlist list, or one playlist's videos when started with an "id". */
-class PlaylistsActivity : AppCompatActivity() {
+class PlaylistsActivity : ScaledActivity() {
     private lateinit var column: LinearLayout
     private var id: String? = null
     private var filter = "All"

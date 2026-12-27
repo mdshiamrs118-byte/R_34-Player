@@ -19,7 +19,7 @@ import org.jsoup.nodes.Document
 
 private val GREEN = Color.parseColor("#39BF91")
 
-class StatsActivity : AppCompatActivity() {
+class StatsActivity : ScaledActivity() {
     private lateinit var column: LinearLayout
     private var period = "28"
     private var job: Job? = null

@@ -30,7 +30,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 /** Edits your profile. The fields and current values are read from the site's own form. */
-class ProfileActivity : AppCompatActivity() {
+class ProfileActivity : ScaledActivity() {
 
     private lateinit var column: LinearLayout
     private val values = mutableListOf<Pair<String, () -> String>>()

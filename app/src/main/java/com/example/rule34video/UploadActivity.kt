@@ -21,7 +21,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /** Native controls that fill in and press the website's own upload page, hidden underneath. */
-class UploadActivity : AppCompatActivity() {
+class UploadActivity : ScaledActivity() {
     private lateinit var web: WebView
     private lateinit var panel: ScrollView
     private lateinit var column: LinearLayout

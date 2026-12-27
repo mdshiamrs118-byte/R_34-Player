@@ -31,7 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.rule34video.data.VideoItem
 import com.example.rule34video.data.VideoRepository
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ScaledActivity() {
 
     private val repository = VideoRepository()
     private lateinit var home: Feed

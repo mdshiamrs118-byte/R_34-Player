@@ -20,7 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.rule34video.data.Http
 
 /** The site's own login and account pages. The login is shared with the rest of the app. */
-class WebActivity : AppCompatActivity() {
+class WebActivity : ScaledActivity() {
 
     private lateinit var web: WebView
     private var upload: ValueCallback<Array<Uri>>? = null

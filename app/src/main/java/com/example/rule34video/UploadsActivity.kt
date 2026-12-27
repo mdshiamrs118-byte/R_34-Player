@@ -26,7 +26,7 @@ import kotlinx.coroutines.sync.withPermit
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-class UploadsActivity : AppCompatActivity() {
+class UploadsActivity : ScaledActivity() {
     private lateinit var list: LinearLayout
     private var path = "my/videos/"
     private var job: Job? = null

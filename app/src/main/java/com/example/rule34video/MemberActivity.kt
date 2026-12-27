@@ -28,7 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class MemberActivity : AppCompatActivity() {
+class MemberActivity : ScaledActivity() {
 
     private val repository = VideoRepository()
     private lateinit var header: View
