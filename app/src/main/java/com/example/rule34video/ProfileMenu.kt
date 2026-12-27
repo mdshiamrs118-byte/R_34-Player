@@ -21,6 +21,8 @@ import com.example.rule34video.data.Http
 /** What the profile page last loaded, so the menu can open from any screen. */
 object MenuData {
     var name = "Profile"
+    var sub = "View public profile"
+    var publicUrl = ""
     var avatar = ""
     var cover = ""
     var loggedIn = false

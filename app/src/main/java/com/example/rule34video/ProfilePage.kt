@@ -60,7 +60,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
     fun showSettings(show: Boolean) {
         inSettings = show
         header.removeAllViews()
-        if (show) activity.pageBanner(header, "Settings") { showSettings(false) }
+        if (show) activity.pageBanner(header) { showSettings(false) }
         settings.visibility = if (show) View.VISIBLE else View.GONE
         box.visibility = if (show) View.GONE else View.VISIBLE
     }
@@ -115,49 +115,10 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
     private fun render() {
         box.removeAllViews()
         MenuData.name = name; MenuData.avatar = avatar; MenuData.cover = cover
+        MenuData.sub = sub; MenuData.publicUrl = publicUrl
         MenuData.loggedIn = loggedIn; MenuData.counts = counts
         box.setPadding(activity.dp(10), activity.dp(4), activity.dp(10), activity.dp(16))
-        // Cover picture behind, with the gradient showing if it can't load
-        val frame = FrameLayout(activity)
-        frame.background = shape(intArrayOf(Color.parseColor("#FF5CA8"), Color.parseColor("#5CE1E6")), 12)
-        frame.clipToOutline = true
-        box.addView(frame, LinearLayout.LayoutParams(-1, activity.dp(108)))
-        val picture = ImageView(activity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        frame.addView(picture, FrameLayout.LayoutParams(-1, -1))
-        if (cover.isNotEmpty()) Glide.with(activity).load(source(cover)).into(picture)
-        frame.foreground = shape(intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT), 12)
-        val banner = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
-        frame.addView(banner, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
-        val pad = activity.dp(10)
-        banner.setPadding(pad, pad, pad, pad)
-        val arrow = View(activity)
-        arrow.setBackgroundResource(R.drawable.back_box)
-        arrow.contentDescription = "Back"
-        arrow.setOnClickListener { back() }
-        arrow.sink()
-        banner.addView(arrow, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)))
-        val face = ImageView(activity)
-        banner.addView(face, LinearLayout.LayoutParams(activity.dp(68), activity.dp(68)).apply { marginStart = activity.dp(8) })
-        // Black ring around the picture
-        face.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.BLACK) }
-        face.setPadding(activity.dp(3), activity.dp(3), activity.dp(3), activity.dp(3))
-        Glide.with(activity).load(if (avatar.isEmpty()) null else source(avatar))
-            .placeholder(R.drawable.logo).error(R.drawable.logo).circleCrop().into(face)
-        val info = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        banner.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = activity.dp(8) })
-        info.background = activity.neo(Color.WHITE)
-        info.setPadding(activity.dp(8), activity.dp(3), activity.dp(10), activity.dp(5))
-        info.label(name, 16f, Color.BLACK, true)
-        info.label(sub, 11f, Color.BLACK, true)
-        info.setOnClickListener {
-            if (publicUrl.isNotEmpty()) MemberActivity.open(activity, publicUrl) else openSection(activity, "Log in")
-        }
-        val grid = View(activity)
-        banner.addView(grid, LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)).apply { marginEnd = activity.dp(6) })
-        grid.setBackgroundResource(R.drawable.grid_button)
-        grid.contentDescription = "Menu"
-        grid.setOnClickListener { showProfileMenu(activity, grid) }
-        grid.sink()
+        activity.pageBanner(box, inset = false) { back() }
 
         if (loggedIn) {
             val number = Regex("""[\d.,]+[KkMm]?""").find(subscribers)?.value ?: "0"

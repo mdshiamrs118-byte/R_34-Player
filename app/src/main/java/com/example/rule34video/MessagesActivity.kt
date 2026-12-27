@@ -52,7 +52,7 @@ class MessagesActivity : ScaledActivity() {
 
     private fun listHeader() {
         top.removeAllViews()
-        pageBanner(top, "Messages") { finish() }
+        pageBanner(top) { finish() }
         val body = top.box(top = 0)
         body.setPadding(dp(12), dp(12), dp(12), 0)
         val tabs = body.box(row = true, top = 0)

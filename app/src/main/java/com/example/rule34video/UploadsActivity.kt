@@ -39,7 +39,7 @@ open class UploadsActivity : ScaledActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(32)) }
         scroll.addView(column)
         setContentView(scroll)
-        if (showBanner) pageBanner(column, "Creator") { finish() }
+        if (showBanner) pageBanner(column) { finish() }
         val body = column.box(top = 0)
         body.setPadding(dp(12), dp(8), dp(12), 0)
         body.setPadding(dp(12), dp(12), dp(12), 0)
