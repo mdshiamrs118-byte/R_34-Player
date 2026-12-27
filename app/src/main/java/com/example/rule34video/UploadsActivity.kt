@@ -202,7 +202,7 @@ class UploadsActivity : ScaledActivity() {
         val time = plain(length, 10f, android.graphics.Color.WHITE)
         time.background = GradientDrawable().apply { setColor(android.graphics.Color.BLACK); cornerRadius = px(4f) }
         time.setPadding(dp(6), dp(2), dp(6), dp(2))
-        frame.addView(time, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(6), dp(6)) })
+        frame.addView(time, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(8.5f).toInt(), px(8.5f).toInt()) })
         val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         top.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
         text.gravity = Gravity.CENTER_VERTICAL

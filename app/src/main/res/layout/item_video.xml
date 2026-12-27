@@ -1,13 +1,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:layout_margin="5dp" android:orientation="vertical" android:background="@drawable/neo_card"
-    android:paddingLeft="8dp" android:paddingTop="8dp" android:paddingRight="13dp" android:paddingBottom="13dp">
+    android:paddingLeft="11dp" android:paddingTop="11dp" android:paddingRight="16dp" android:paddingBottom="16dp">
     <com.example.rule34video.ui.RatioFrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:foreground="@drawable/thumb_frame">
+        android:background="@drawable/thumb_frame" android:foreground="@drawable/thumb_frame">
         <ImageView android:id="@+id/ivThumbnail" android:layout_width="match_parent" android:layout_height="match_parent"
             android:contentDescription="@null" android:scaleType="centerCrop" />
         <TextView android:id="@+id/tvDuration" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end" android:layout_margin="6dp" android:background="#000000"
+            android:layout_gravity="bottom|end" android:layout_margin="9dp" android:background="@drawable/duration_bg" android:paddingVertical="2dp"
             android:paddingHorizontal="6dp" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
     </com.example.rule34video.ui.RatioFrameLayout>
     <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -23,6 +23,7 @@ class VideoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
     fun bind(item: VideoItem) {
         val frame = thumbnail.parent as ViewGroup
         Preview.stopIn(frame)
+        frame.clipToOutline = true
         itemView.setOnLongClickListener {
             if (item.previewUrl.isEmpty()) {
                 Toast.makeText(itemView.context, "No preview for this video", Toast.LENGTH_SHORT).show()
