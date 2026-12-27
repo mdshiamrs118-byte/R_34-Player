@@ -42,6 +42,7 @@ object Preview {
 
         player = exo
         host = frame
+        lift(frame, true)
         texture = view
     }
 
@@ -50,8 +51,17 @@ object Preview {
         player = null
         exo.release()
         texture?.let { host?.removeView(it) }
+        host?.let { lift(it, false) }
         texture = null
         host = null
+    }
+
+    /** Pops the whole card up while its preview plays. */
+    private fun lift(frame: ViewGroup, up: Boolean) {
+        val card = frame.parent as? ViewGroup ?: return
+        val scale = if (up) 1.04f else 1f
+        val height = if (up) 6 * card.resources.displayMetrics.density else 0f
+        card.animate().scaleX(scale).scaleY(scale).translationZ(height).setDuration(160).start()
     }
 
     /** Stops only if the preview is playing in this frame. */

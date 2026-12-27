@@ -56,7 +56,7 @@ class SearchPanel(
 
     private fun render(text: String, found: List<Suggestion>?) {
         body.removeAllViews()
-        matching(text, found)
+        if (text.isNotEmpty()) matching(text, found)
 
         val tags = myTags()
         if (tags.isNotEmpty()) {
@@ -126,8 +126,7 @@ class SearchPanel(
             }
             if (pair.size == 1) row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         }
-        if (text.isEmpty()) panel.label("Type to see matching tags", 11f, Color.BLACK, true)
-        else if (found != null && found.isEmpty()) panel.label("No matching tags. Press GO to search.", 11f, Color.BLACK, true)
+        if (found != null && found.isEmpty()) panel.label("No matching tags. Press GO to search.", 11f, Color.BLACK, true)
 
         val button = panel.label("TAGS  →", 11f, Color.parseColor("#FFE966"), true)
         button.gravity = Gravity.CENTER
