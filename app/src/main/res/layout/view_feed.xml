@@ -11,5 +11,5 @@
     <TextView android:id="@+id/tvMessage"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:padding="24dp" android:gravity="center"
-        android:textColor="#BBBBBB" android:visibility="gone" />
+        android:textColor="#333333" android:visibility="gone" />
 </FrameLayout>

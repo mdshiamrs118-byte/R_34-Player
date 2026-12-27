@@ -130,7 +130,7 @@ class UploadActivity : AppCompatActivity() {
             pill("Upload a picture") { target = "#edit_video_screenshot"; image.launch("image/jpeg") }
         }
         val agree = CheckBox(this).apply {
-            text = "I have read the upload rules and this video follows them."; setTextColor(Color.WHITE)
+            text = "I have read the upload rules and this video follows them."; setTextColor(Color.BLACK)
         }
         agree.setOnClickListener { js("(function(){var a=document.querySelector('#rdm_upload_agree');if(a.checked!==${agree.isChecked})a.click()})()") }
         details.addView(agree)

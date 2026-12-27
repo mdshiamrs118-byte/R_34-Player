@@ -23,7 +23,7 @@ fun Activity.drawBehindNavigationBar() {
     val original = mutableMapOf<View, Int>()
 
     fun apply(view: View, height: Int) {
-        if (view.id == R.id.bottomNav) {
+        if (view.id == R.id.bottomNav && view.layoutParams.height != -1) {
             val params = view.layoutParams as ViewGroup.MarginLayoutParams
             params.bottomMargin = original.getOrPut(view) { params.bottomMargin } + height
             view.layoutParams = params

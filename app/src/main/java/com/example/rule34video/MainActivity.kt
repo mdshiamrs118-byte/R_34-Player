@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         topBar = findViewById(R.id.topBar)
         nav = BottomBar(findViewById(R.id.bottomNav), ::onNav)
         search = findViewById(R.id.searchInput)
+        findViewById<View>(R.id.topSearch).setOnClickListener { onNav(R.id.navSearch) }
 
         home = Feed(findViewById(R.id.homeFeed), lifecycleScope,
             { page -> repository.fetchHomeVideos(page) }, ::open, ::onScroll)
@@ -106,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         topBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val height = bottom - top
             topBar.post {
+                findViewById<View>(R.id.bottomNav).updatePadding(top = height)
                 home.setTopInset(height)
                 forYou.setTopInset(height)
                 results.setTopInset(height)

@@ -1,14 +1,15 @@
 <resources>
-    <color name="app_background">#0F0F12</color>
-    <color name="card">#1B1B21</color>
-    <color name="accent">#E8143A</color>
-    <color name="white">#FFFFFF</color>
-    <style name="Theme.Rule34Video" parent="Theme.MaterialComponents.NoActionBar">
+    <color name="app_background">#FFE966</color>
+    <color name="card">#FFFFFF</color>
+    <color name="accent">#FF5CA8</color>
+    <color name="white">#000000</color>
+    <style name="Theme.Rule34Video" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorSecondary">@color/accent</item>
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/app_background</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
     <style name="TagPill">
         <item name="android:layout_width">wrap_content</item>
@@ -18,7 +19,7 @@
         <item name="android:paddingVertical">8dp</item>
         <item name="android:gravity">center</item>
         <item name="android:background">@drawable/pill</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">#000000</item>
         <item name="android:textSize">13sp</item>
     </style>
 </resources>

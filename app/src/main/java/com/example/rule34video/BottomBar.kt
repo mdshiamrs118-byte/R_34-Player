@@ -2,6 +2,7 @@ package com.example.rule34video
 
 import android.content.res.ColorStateList
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
@@ -19,13 +20,16 @@ class BottomBar(private val view: View, onClick: (Int) -> Unit) {
     fun highlight(selected: Int) {
         for (id in ids) {
             val button = view.findViewById<TextView>(id)
-            val color = ContextCompat.getColor(view.context, if (id == selected) R.color.accent else R.color.white)
+            button.isSelected = id == selected
+            val color = ContextCompat.getColor(view.context, R.color.white)
             button.setTextColor(color)
             TextViewCompat.setCompoundDrawableTintList(button, ColorStateList.valueOf(color))
         }
     }
 
     fun show(visible: Boolean) {
+        // The left rail stays put; only the bottom buttons hide
+        if ((view as LinearLayout).orientation == LinearLayout.VERTICAL) return
         if (visible == shown) return
         shown = visible
         val distance = view.height + 48 * view.resources.displayMetrics.density
