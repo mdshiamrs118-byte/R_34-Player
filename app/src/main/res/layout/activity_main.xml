@@ -29,10 +29,12 @@
             <ScrollView android:id="@+id/settingsPanel" android:layout_width="match_parent"
                 android:layout_height="match_parent" android:clipToPadding="false"
                 android:paddingBottom="88dp" android:tag="bottomInset">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:id="@+id/profileBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <LinearLayout android:id="@+id/settingsBox" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="Video columns" android:textColor="#000000" android:textSize="16sp" />
+                    android:text="Video columns" android:textColor="#000000" android:textSize="16sp" android:textStyle="bold" />
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="12dp" android:gravity="center_vertical">
                     <Button android:id="@+id/btnLess" android:layout_width="56dp" android:layout_height="56dp" android:text="−" android:textSize="20sp" />
@@ -44,22 +46,9 @@
                 <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swEndless"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="24dp" android:text="Endless scrolling (off = pages)"
-                    android:textColor="#000000" android:textSize="16sp" />
-                <LinearLayout android:id="@+id/meCard" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="24dp" android:padding="16dp"
-                    android:gravity="center_vertical" android:background="@drawable/card_bg">
-                    <ImageView android:id="@+id/ivMe" android:layout_width="56dp" android:layout_height="56dp"
-                        android:src="@drawable/logo" />
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
-                        <TextView android:id="@+id/tvMe" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:text="Account" android:textColor="#000000" android:textSize="18sp" android:textStyle="bold" />
-                        <TextView android:id="@+id/tvMeDetail" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textColor="#333333" android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-                <LinearLayout android:id="@+id/accountRows" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:orientation="vertical" />
+                    android:textColor="#000000" android:textSize="16sp" android:textStyle="bold" />
+                
+            </LinearLayout>
             </LinearLayout>
             </ScrollView>
         </FrameLayout>
@@ -78,7 +67,7 @@
                 android:background="@drawable/neo_button" android:gravity="center" android:paddingHorizontal="10dp"
                 android:text="SEARCH" android:textColor="#000000" android:textSize="10sp" android:textStyle="bold" />
         </LinearLayout>
-        <View android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginBottom="4dp"
+        <View android:id="@+id/topLine" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginBottom="4dp"
             android:background="#000000" />
                 <LinearLayout android:id="@+id/searchRow" android:layout_width="match_parent" android:layout_height="52dp"
             android:gravity="center_vertical" android:paddingHorizontal="10dp" android:background="#FFFFFF" android:visibility="gone">

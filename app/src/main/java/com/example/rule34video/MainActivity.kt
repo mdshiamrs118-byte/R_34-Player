@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var topBar: View
     private lateinit var forYou: Feed
     private var onForYou = false
+    private lateinit var profile: ProfilePage
     private var taste = listOf<String>()
     private var sorts = listOf<Pair<String, String>>()
     private var sort = ""
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        profile = ProfilePage(this) { select(R.id.navHome) }
         drawBehindNavigationBar()
         topBar = findViewById(R.id.topBar)
         findViewById<View>(R.id.railAll).setOnClickListener {
@@ -130,7 +132,8 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (tab == R.id.navSearch && panelOpen && query.isNotEmpty()) closePanel()
+                if (tab == R.id.navSettings && profile.inSettings) profile.showSettings(false)
+                else if (tab == R.id.navSearch && panelOpen && query.isNotEmpty()) closePanel()
                 else if (startQuery.isEmpty() && tab != R.id.navHome) select(R.id.navHome)
                 else finish()
             }
@@ -138,7 +141,7 @@ class MainActivity : AppCompatActivity() {
 
         select(savedInstanceState?.getInt("tab")
             ?: if (startQuery.isEmpty()) R.id.navHome else R.id.navSearch)
-        loadProfileCard()
+        profile.load()
         home.load()
         if (query.isNotEmpty()) results.load()
     }
@@ -170,85 +173,7 @@ class MainActivity : AppCompatActivity() {
         showAccount()
     }
 
-    private fun showAccount() {
-        val rows = findViewById<LinearLayout>(R.id.accountRows)
-        loadProfileCard()
-        if (rows.childCount > 0) return
-        group(rows, "Library", "♥  Favourites" to "my/favourites/videos/",
-            "◷  Watch later" to "my/favourites/videos-watch-later/", "↺  History" to "my/history/",
-            "☰  Playlists" to "my/playlists/", "▶  Uploads" to "my/videos/", "▮  Stats" to "my/stats/")
-        group(rows, "Social", "◉  Subscriptions" to "my/subscriptions/", "✉  Messages" to "my/messages/")
-        group(rows, "Settings", "✎  Profile" to "my/settings/profile/",
-            "⚿  Account and password" to "page:account", "⊘  Content filters" to "page:filters",
-            "♪  Notifications" to "page:notifications", "★  For you" to "page:foryou",
-            "◐  Privacy" to "page:privacy")
-        group(rows, "Session", "→  Log in" to "login/", "⏻  Log out" to "logout/")
-    }
-
-    private fun group(parent: LinearLayout, title: String, vararg items: Pair<String, String>) {
-        val card = layoutInflater.inflate(R.layout.account_group, parent, false) as LinearLayout
-        (card.getChildAt(0) as TextView).text = title
-        for ((label, path) in items) {
-            val row = layoutInflater.inflate(R.layout.account_row, card, false)
-            row.findViewById<TextView>(R.id.tvLabel).text = label
-            row.setOnClickListener {
-                val name = label.substringAfter("  ")
-                if (path == "my/settings/profile/") startActivity(Intent(this, ProfileActivity::class.java))
-                else if (path.startsWith("page:")) startActivity(
-                    Intent(this, SiteSettingsActivity::class.java)
-                        .putExtra(SiteSettingsActivity.EXTRA_PAGE, path.removePrefix("page:"))
-                )
-                else if (path == "my/playlists/") startActivity(Intent(this, PlaylistsActivity::class.java))
-                else if (path == "my/messages/") startActivity(Intent(this, MessagesActivity::class.java))
-                else if (path == "my/stats/") startActivity(Intent(this, StatsActivity::class.java))
-                else if (path == "login/") startActivity(Intent(this, AuthActivity::class.java))
-                else if (path == "my/videos/") startActivity(Intent(this, UploadsActivity::class.java))
-                else if (path in AccountActivity.LISTS) AccountActivity.open(this, name, path)
-                else WebActivity.open(this, Http.SITE + path)
-            }
-            card.addView(row)
-        }
-        parent.addView(card)
-    }
-
-    /** Who is logged in, found through the "Public profile" link on the account page. */
-    private fun loadProfileCard() {
-        val name = findViewById<TextView>(R.id.tvMe)
-        val detail = findViewById<TextView>(R.id.tvMeDetail)
-        lifecycleScope.launch {
-            try {
-                val mine = repository.html("${Http.SITE}my/")
-                val id = if ("/logout/" in mine) Regex("""/members/(\d+)/""").find(mine)?.groupValues?.get(1) else null
-                if (id == null) {
-                    name.text = "Not logged in"
-                    detail.text = "Tap to log in"
-                    findViewById<ImageView>(R.id.ivMe).setImageResource(R.drawable.logo)
-                    findViewById<View>(R.id.meCard).setOnClickListener {
-                        startActivity(Intent(this@MainActivity, AuthActivity::class.java))
-                    }
-                    return@launch
-                }
-                val url = "${Http.SITE}members/$id/"
-                val html = repository.html(url)
-                val me = MemberParser.profile(html, id.toLong())
-                name.text = me.name
-                findViewById<TextView>(R.id.railAvatar).text = me.name.take(2).uppercase()
-                detail.text = MemberParser.counts(html).filterKeys { it.isNotEmpty() && it != "Overview" }
-                    .entries.joinToString("   •   ") { "${it.value.ifEmpty { "0" }} ${it.key}" }
-                val avatar = GlideUrl(me.avatar, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())
-                Glide.with(this@MainActivity).load(avatar).circleCrop().error(R.drawable.logo)
-                    .into(findViewById<ImageView>(R.id.ivMe))
-                findViewById<View>(R.id.meCard).setOnClickListener {
-                    MemberActivity.open(this@MainActivity, url)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                name.text = "Could not load your profile"
-                detail.text = e.message
-            }
-        }
-    }
+    private fun showAccount() = profile.load()
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -264,8 +189,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.homeTabs).visibility = visible(id == R.id.navHome)
         findViewById<View>(R.id.searchFeed).visibility = visible(id == R.id.navSearch)
         findViewById<View>(R.id.searchRow).visibility = visible(id == R.id.navSearch)
-        findViewById<View>(R.id.titleRow).visibility = visible(id != R.id.navSearch)
-        findViewById<View>(R.id.railWrap).visibility = visible(id != R.id.navSearch)
+        findViewById<View>(R.id.titleRow).visibility = visible(id == R.id.navHome)
+        findViewById<View>(R.id.topLine).visibility = visible(id != R.id.navSettings)
+        findViewById<View>(R.id.railWrap).visibility = visible(id == R.id.navHome)
+        if (id == R.id.navSettings) { profile.showSettings(false); profile.load() }
         findViewById<View>(R.id.settingsPanel).visibility = visible(id == R.id.navSettings)
         findViewById<View>(R.id.railAll).isSelected = id == R.id.navHome && !onForYou
         findViewById<View>(R.id.railForYou).isSelected = id == R.id.navHome && onForYou
