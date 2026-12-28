@@ -46,7 +46,7 @@ fun neoStyle(view: View) {
                 view.insetTop = 0
                 view.insetBottom = 0
             }
-            view.background = context.hardShadow(Color.parseColor("#00F0B5"), 8f, 2.5f, 3f)
+            view.background = context.hardShadow(Color.parseColor("#5CE1E6"), 7f, 2.5f, 2.5f)
             view.setTextColor(Color.BLACK)
             view.isAllCaps = true
             view.stateListAnimator = null
@@ -55,7 +55,7 @@ fun neoStyle(view: View) {
         }
         view is EditText -> {
             styled.add(view)
-            view.background = context.hardShadow(Color.WHITE, 9f, 3f, 3f)
+            view.background = context.hardShadow(Color.WHITE, 8f, 2.5f, 0f)
             view.setTextColor(Color.BLACK)
             view.setPadding(context.dp(12), context.dp(10), context.dp(14), context.dp(13))
             spaced(view)
@@ -68,8 +68,8 @@ fun neoStyle(view: View) {
         }
         view is LinearLayout && view.background is GradientDrawable -> {
             styled.add(view)
-            view.background = context.hardShadow(Color.WHITE, 10f, 3f, 4f)
-            view.setPadding(context.dp(10), context.dp(10), context.dp(14), context.dp(14))
+            view.background = context.hardShadow(Color.WHITE, 12f, 3f, 4f)
+            view.setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(14))
             spaced(view)
         }
     }
@@ -84,6 +84,9 @@ private fun spaced(view: View) {
 
 /** A settings screen: adds the shared banner and styles everything, including what loads later. */
 open class NeoActivity : ScaledActivity() {
+    /** Off for screens that draw their own controls. */
+    protected open val autoStyle: Boolean get() = true
+
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
         val scroll = findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as? ScrollView ?: return
@@ -94,6 +97,6 @@ open class NeoActivity : ScaledActivity() {
         content.setPadding(dp(12), dp(8), dp(12), dp(32))
         page.addView(content, -1, -2)
         scroll.addView(page)
-        scroll.viewTreeObserver.addOnGlobalLayoutListener { neoStyle(content) }
+        scroll.viewTreeObserver.addOnGlobalLayoutListener { if (autoStyle) neoStyle(content) }
     }
 }

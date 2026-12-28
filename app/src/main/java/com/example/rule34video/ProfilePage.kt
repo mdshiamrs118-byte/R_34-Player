@@ -142,10 +142,15 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
 
     private fun rows(parent: LinearLayout, items: List<String>) {
         items.forEach { item ->
-            val row = parent.label("$item   ›", 13f, Color.BLACK, true)
-            row.background = activity.hardShadow(Color.WHITE, 10f, 3f, 4f)
-            row.setPadding(activity.dp(12), activity.dp(11), activity.dp(16), activity.dp(15))
-            (row.layoutParams as LinearLayout.LayoutParams).apply { width = -1; topMargin = activity.dp(10) }
+            // .settings-btn from the HTML: icon and name on the left, arrow on the right
+            val icons = mapOf("Profile" to "👤", "Account and password" to "🔑", "Content filters" to "🎛", "Notifications" to "🔔", "For you" to "✨", "Privacy" to "🛡", "Stats" to "📊")
+            val row = parent.box(row = true, top = 10)
+            row.gravity = android.view.Gravity.CENTER_VERTICAL
+            row.background = activity.hardShadow(Color.WHITE, 12f, 3f, 4f)
+            row.setPadding(activity.dp(17), activity.dp(16), activity.dp(21), activity.dp(20))
+            val name = row.label("${icons[item].orEmpty()}   ${item.uppercase()}", 13f, Color.BLACK, true)
+            name.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            row.label("→", 14f, Color.BLACK, true)
             row.sink()
             // "Profile" inside settings means editing the profile
             row.setOnClickListener { openSection(activity, if (item == "Profile") "Edit profile" else item) }

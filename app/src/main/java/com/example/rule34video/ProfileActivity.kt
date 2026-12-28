@@ -7,6 +7,14 @@ import android.widget.ArrayAdapter
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import com.bumptech.glide.load.model.LazyHeaders
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.Glide
+import android.widget.ImageView
+import android.view.Gravity
+import android.graphics.drawable.GradientDrawable
+import android.graphics.Typeface
+import android.graphics.Color
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -32,6 +40,9 @@ import org.jsoup.nodes.Element
 /** Edits your profile. The fields and current values are read from the site's own form. */
 class ProfileActivity : NeoActivity() {
 
+    override val autoStyle: Boolean get() = false
+    private val previews = mutableMapOf<String, ImageView>()
+
     private lateinit var column: LinearLayout
     private val values = mutableListOf<Pair<String, () -> String>>()
     private val files = mutableMapOf<String, Uri>()
@@ -41,6 +52,7 @@ class ProfileActivity : NeoActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             files[picking] = uri
+            previews[picking]?.setImageURI(uri)
             pickButton?.text = "New $picking chosen"
         }
     }
@@ -56,11 +68,8 @@ class ProfileActivity : NeoActivity() {
             addView(column)
         })
         supportActionBar?.hide()
-        column.addView(TextView(this).apply {
-            text = "Edit profile"
-            textSize = 22f
-            setTextColor(android.graphics.Color.BLACK)
-        })
+        val head = column.backRow("👤 PROFILE") { finish() }
+        (head.layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(12)
         title("Loading…")
 
         lifecycleScope.launch {
@@ -98,64 +107,170 @@ class ProfileActivity : NeoActivity() {
 
     // Every field is sent back, so anything left unchanged keeps its value
     private fun build(form: Element) {
-        for (field in form.select("input[name], select[name], textarea[name]")) {
-            val name = field.attr("name")
-            val type = field.attr("type").lowercase()
-            when {
-                type == "file" -> column.addView(MaterialButton(this).apply {
-                    isAllCaps = false
-                    text = "Choose $name"
-                    setOnClickListener {
-                        picking = name
-                        pickButton = this
-                        picker.launch("image/*")
-                    }
-                })
-                type == "hidden" || type == "submit" || type == "button" -> {
-                    if (type == "hidden") values.add(name to { field.attr("value") })
-                }
-                name == "avatar_delete" || name == "cover_delete" -> {
-                    val remove = SwitchMaterial(this).apply {
-                        text = if (name == "avatar_delete") "Remove the picture" else "Remove the cover"
-                        setTextColor(android.graphics.Color.BLACK)
-                    }
-                    column.addView(remove)
-                    values.add(name to { if (remove.isChecked) field.attr("value").ifEmpty { "1" } else "" })
-                }
-                type == "checkbox" || type == "radio" -> {
-                    if (field.hasAttr("checked")) values.add(name to { field.attr("value").ifEmpty { "1" } })
-                }
-                field.tagName() == "select" -> addChoice(name, field)
-                else -> addText(name, field)
+        val fields = form.select("input[name], select[name], textarea[name]").toList()
+        fields.filter { it.attr("type").lowercase() == "hidden" }.forEach { field ->
+            values.add(field.attr("name") to { field.attr("value") })
+        }
+        // Ticked boxes are sent back unchanged
+        fields.filter { it.attr("type").lowercase() in listOf("checkbox", "radio") && it.hasAttr("checked") &&
+            !it.attr("name").endsWith("_delete") }.forEach { field ->
+            values.add(field.attr("name") to { field.attr("value").ifEmpty { "1" } })
+        }
+        val left = fields.filter { it.attr("type").lowercase() !in
+            listOf("hidden", "submit", "button", "checkbox", "radio", "file") &&
+            !it.attr("name").endsWith("_delete") }.toMutableList()
+        fun take(pattern: String): List<Element> {
+            val found = left.filter { Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(it.attr("name")) }
+            left.removeAll(found)
+            return found
+        }
+
+        picture(fields, "avatar", "Avatar")
+        picture(fields, "cover", "Banner")
+        val about = take("about|descr|bio")
+        val place = take("country|city")
+        val personal = take("gender|relation|orient")
+        val birth = take("birth|dob|_day|_month|_year")
+        val links = take("web|url|site|link|twitter|discord|patreon|tube|insta|social|reddit|telegram")
+
+        if (about.isNotEmpty()) section(null).let { card -> about.forEach { add(card, it) } }
+        if (place.isNotEmpty()) pairUp(section(null), place)
+        if (personal.isNotEmpty() || birth.isNotEmpty()) {
+            val card = section(null)
+            personal.forEach { add(card, it) }
+            if (birth.isNotEmpty()) pairUp(card, birth)
+        }
+        if (links.isNotEmpty()) section("Social Media Links (Optional)").let { card -> links.forEach { add(card, it) } }
+        if (left.isNotEmpty()) section("More").let { card -> left.forEach { add(card, it) } }
+
+        val save = text("SAVE CHANGES", 13f).apply {
+            gravity = Gravity.CENTER
+            background = hardShadow(Color.parseColor("#00F0B5"), 10f, 3f, 4f)
+            setPadding(0, dp(15), dp(4), dp(19))
+            setOnClickListener { save() }
+            sink()
+        }
+        column.addView(save, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun text(value: String, size: Float) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(Color.BLACK)
+        typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        includeFontPadding = false
+    }
+
+    private fun flat(color: Int, radius: Float, border: Float) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = radius * resources.displayMetrics.density
+        setStroke((border * resources.displayMetrics.density).toInt(), Color.BLACK)
+    }
+
+    /** .pf-section: a white card with its label on top. */
+    private fun section(title: String?): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = hardShadow(Color.WHITE, 12f, 3f, 4f)
+            setPadding(dp(14), dp(14), dp(18), dp(18))
+        }
+        column.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        if (title != null) card.addView(text(title.uppercase(), 10f))
+        return card
+    }
+
+    private fun picture(fields: List<Element>, name: String, title: String) {
+        if (fields.none { it.attr("name") == name }) return
+        val card = section(title)
+        val round = name == "avatar"
+        val preview = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = flat(Color.parseColor(if (round) "#FFE966" else "#FF5CA8"), if (round) 28f else 8f, 3f)
+            foreground = flat(Color.TRANSPARENT, if (round) 28f else 8f, 3f)
+            clipToOutline = true
+        }
+        previews[name] = preview
+        val current = if (round) MenuData.avatar else MenuData.cover
+        if (current.isNotEmpty()) Glide.with(this)
+            .load(GlideUrl(current, LazyHeaders.Builder().addHeader("Referer", Http.SITE).build())).into(preview)
+        val buttons = LinearLayout(this)
+        fun key(label: String, color: String, click: (TextView) -> Unit) = text(label, 10f).apply {
+            gravity = Gravity.CENTER
+            background = hardShadow(Color.parseColor(color), 7f, 2.5f, 2.5f)
+            setPadding(dp(6), dp(9), dp(8), dp(11))
+            setOnClickListener { click(this) }
+            sink()
+            buttons.addView(this, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        }
+        key("CHOOSE ${title.uppercase()}", "#5CE1E6") {
+            picking = name
+            pickButton = null
+            picker.launch("image/*")
+        }
+        fields.firstOrNull { it.attr("name") == "${name}_delete" }?.let { field ->
+            var remove = false
+            key("REMOVE", "#FF5CA8") { button ->
+                remove = !remove
+                button.text = if (remove) "UNDO REMOVE" else "REMOVE"
+                preview.alpha = if (remove) 0.3f else 1f
+            }
+            values.add("${name}_delete" to { if (remove) field.attr("value").ifEmpty { "1" } else "" })
+        }
+        if (round) {
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+            row.addView(preview, LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginEnd = dp(10) })
+            row.addView(buttons, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        } else {
+            card.addView(preview, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(6) })
+            card.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
+        }
+    }
+
+    /** Fields side by side, as in .pf-grid-2 and .pf-grid-3. */
+    private fun pairUp(card: LinearLayout, fields: List<Element>) {
+        for (chunk in fields.chunked(if (fields.size == 3) 3 else 2)) {
+            val row = LinearLayout(this)
+            card.addView(row, LinearLayout.LayoutParams(-1, -2))
+            for (field in chunk) {
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+                add(cell, field)
             }
         }
-        column.addView(MaterialButton(this).apply {
-            isAllCaps = false
-            text = "Save changes"
-            setOnClickListener { save() }
-        })
     }
 
-    private fun addChoice(name: String, field: Element) {
-        val options = field.select("option").toList()
-        title(label(name))
-        val spinner = Spinner(this)
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options.map { it.text() })
-        spinner.setSelection(options.indexOfFirst { it.hasAttr("selected") }.coerceAtLeast(0))
-        box(spinner)
-        values.add(name to { options.getOrNull(spinner.selectedItemPosition)?.attr("value").orEmpty() })
-    }
-
-    private fun addText(name: String, field: Element) {
-        title(label(name))
-        val input = EditText(this)
-        val long = field.tagName() == "textarea"
-        if (long) input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-        input.setText(if (long) field.wholeText() else field.attr("value"))
-        input.setTextColor(android.graphics.Color.BLACK)
-        input.textSize = 15f
-        box(input)
-        values.add(name to { input.text.toString() })
+    // Every field is sent back, so anything left unchanged keeps its value
+    private fun add(parent: LinearLayout, field: Element) {
+        val name = field.attr("name")
+        val label = name.removeSuffix("_id").replace('_', ' ').uppercase()
+        parent.addView(text(label, 10f), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); bottomMargin = dp(4) })
+        val view: View
+        if (field.tagName() == "select") {
+            val options = field.select("option").toList()
+            val spinner = Spinner(this)
+            spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options.map { it.text() })
+            spinner.setSelection(options.indexOfFirst { it.hasAttr("selected") }.coerceAtLeast(0))
+            values.add(name to { options.getOrNull(spinner.selectedItemPosition)?.attr("value").orEmpty() })
+            view = spinner
+        } else {
+            val input = EditText(this)
+            val long = field.tagName() == "textarea"
+            if (long) {
+                input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                input.minHeight = dp(70)
+                input.gravity = Gravity.TOP
+            } else input.setSingleLine()
+            input.setText(if (long) field.wholeText() else field.attr("value"))
+            input.setTextColor(Color.BLACK)
+            input.textSize = 11.5f
+            input.typeface = Typeface.DEFAULT_BOLD
+            values.add(name to { input.text.toString() })
+            view = input
+        }
+        view.background = flat(Color.WHITE, 8f, 2.5f)
+        view.setPadding(dp(9), dp(8), dp(9), dp(8))
+        parent.addView(view, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun save() {
