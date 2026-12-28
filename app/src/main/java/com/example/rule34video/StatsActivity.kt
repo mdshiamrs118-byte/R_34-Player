@@ -19,7 +19,7 @@ import org.jsoup.nodes.Document
 
 private val GREEN = Color.parseColor("#39BF91")
 
-class StatsActivity : ScaledActivity() {
+class StatsActivity : NeoActivity() {
     private lateinit var column: LinearLayout
     private var period = "28"
     private var job: Job? = null
@@ -37,7 +37,7 @@ class StatsActivity : ScaledActivity() {
     private fun load() {
         job?.cancel()
         column.removeAllViews()
-        column.backRow("Stats") { finish() }
+        column.label("STATS", 14f, bold = true)
         val message = column.label("Loading…", 12f, MUTED)
         job = lifecycleScope.launch {
             try {

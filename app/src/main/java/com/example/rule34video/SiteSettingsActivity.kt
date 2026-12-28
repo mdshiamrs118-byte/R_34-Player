@@ -27,7 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** One settings page; which one comes from the intent. */
-class SiteSettingsActivity : ScaledActivity() {
+class SiteSettingsActivity : NeoActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

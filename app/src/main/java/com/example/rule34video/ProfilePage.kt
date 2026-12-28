@@ -59,6 +59,7 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
 
     fun showSettings(show: Boolean) {
         inSettings = show
+        if (show) neoStyle(settings)
         header.removeAllViews()
         if (show) activity.pageBanner(header) { showSettings(false) }
         settings.visibility = if (show) View.VISIBLE else View.GONE
@@ -141,10 +142,10 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
 
     private fun rows(parent: LinearLayout, items: List<String>) {
         items.forEach { item ->
-            val row = parent.label(item, 13f, Color.BLACK, true)
-            row.background = activity.neo(Color.WHITE)
-            row.setPadding(activity.dp(10), activity.dp(8), activity.dp(13), activity.dp(11))
-            (row.layoutParams as LinearLayout.LayoutParams).apply { width = -1; topMargin = activity.dp(5) }
+            val row = parent.label("$item   ›", 13f, Color.BLACK, true)
+            row.background = activity.hardShadow(Color.WHITE, 10f, 3f, 4f)
+            row.setPadding(activity.dp(12), activity.dp(11), activity.dp(16), activity.dp(15))
+            (row.layoutParams as LinearLayout.LayoutParams).apply { width = -1; topMargin = activity.dp(10) }
             row.sink()
             // "Profile" inside settings means editing the profile
             row.setOnClickListener { openSection(activity, if (item == "Profile") "Edit profile" else item) }
