@@ -1,6 +1,15 @@
 package com.example.rule34video
 
 import android.content.Intent
+import androidx.recyclerview.widget.GridLayoutManager
+import android.widget.ScrollView
+import android.widget.PopupWindow
+import android.widget.LinearLayout
+import android.view.Gravity
+import android.util.TypedValue
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.Color
 import android.os.Bundle
 import androidx.core.view.updatePadding
 import android.text.Editable
@@ -37,24 +46,49 @@ class TagsActivity : ScaledActivity() {
 
     private val adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-            val view = LayoutInflater.from(parent.context).inflate(R.layout.item_tag, parent, false)
-            return object : RecyclerView.ViewHolder(view) {}
+            val card = LinearLayout(parent.context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(7), dp(11), dp(10))
+                layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
+                sink()
+            }
+            card.addView(text("", 10.5f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END },
+                LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(text("", 9f).apply {
+                background = GradientDrawable().apply {
+                    setColor(Color.WHITE); cornerRadius = dp(4).toFloat(); setStroke(dp(2), Color.BLACK)
+                }
+                setPadding(dp(4), dp(1), dp(4), dp(1))
+            })
+            return object : RecyclerView.ViewHolder(card) {}
         }
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             val tag = tags[position]
-            holder.itemView.findViewById<TextView>(R.id.tvName).text = tag.name
-            holder.itemView.findViewById<TextView>(R.id.tvDetail).text = tag.detail
-            holder.itemView.findViewById<View>(R.id.tvDraft).visibility =
-                if (tag.draft) View.VISIBLE else View.GONE
-            holder.itemView.findViewById<TextView>(R.id.tvCount).text =
-                if (tag.videos < 0) "" else NumberFormat.getIntegerInstance().format(tag.videos)
-            holder.itemView.setOnClickListener {
+            val card = holder.itemView as LinearLayout
+            val color = when {
+                (position + 1) % 3 == 0 -> "#FF5CA8"
+                (position + 1) % 2 == 0 -> "#00F0B5"
+                else -> "#FFE966"
+            }
+            card.background = hardShadow(Color.parseColor(color), 8f, 2.5f, 3f)
+            (card.getChildAt(0) as TextView).text = "#${tag.name}"
+            val count = card.getChildAt(1) as TextView
+            count.visibility = if (tag.videos < 0) View.GONE else View.VISIBLE
+            count.text = when {
+                tag.videos >= 1000 -> "%.1fK".format(tag.videos / 1000f)
+                else -> tag.videos.toString()
+            }
+            card.setOnClickListener {
                 SearchHistory.add(this@TagsActivity, tag.name)
                 startActivity(
                     Intent(this@TagsActivity, MainActivity::class.java)
                         .putExtra(MainActivity.EXTRA_QUERY, tag.name)
                 )
+            }
+            card.setOnLongClickListener {
+                explain(card, tag)
+                true
             }
         }
 
@@ -66,24 +100,16 @@ class TagsActivity : ScaledActivity() {
         setContentView(R.layout.activity_tags)
         drawBehindNavigationBar()
 
-        val nav = BottomBar(findViewById(R.id.bottomNav)) { tab ->
-            startActivity(
-                Intent(this, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, tab)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            )
-        }
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         val tagsHeader = findViewById<View>(R.id.tagsHeader)
         drawBehindStatusBar(tagsHeader) { tagsHeader.updatePadding(top = it) }
 
         val list = findViewById<RecyclerView>(R.id.recyclerView)
-        val manager = LinearLayoutManager(this)
+        val manager = GridLayoutManager(this, 2)
         list.layoutManager = manager
         list.adapter = adapter
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy > 8) nav.show(false) else if (dy < -8) nav.show(true)
                 if (dy > 0 && manager.findLastVisibleItemPosition() >= tags.size - 10) load(false)
             }
         })
@@ -103,59 +129,78 @@ class TagsActivity : ScaledActivity() {
             }
         })
 
-        val groups = findViewById<ViewGroup>(R.id.groupRow)
-        for ((slug, label) in GROUPS) {
-            val pill = pill(groups, label) {
-                group = slug
-                load(true)
-            }
-            pill.isSelected = slug.isEmpty()
-        }
-
-        val letters = findViewById<ChipGroup>(R.id.cgLetters)
-        for (value in listOf("All") + ('A'..'Z').map { it.toString() }) {
-            val key = pill(letters, value) {
-                letter = if (value == "All") "" else value
-                load(true)
-            }
-            key.minWidth = (38 * resources.displayMetrics.density).toInt()
-            key.setPadding(0, key.paddingTop, 0, key.paddingBottom)
-            key.isSelected = value == "All"
-        }
-
-        val popular = findViewById<TextView>(R.id.btnPopular)
-        val alphabet = findViewById<TextView>(R.id.btnAz)
-        popular.isSelected = true
-        fun sort(byName: Boolean) {
-            az = byName
-            popular.isSelected = !byName
-            alphabet.isSelected = byName
-            letters.visibility = if (byName) View.VISIBLE else View.GONE
-            if (!byName) {
-                letter = ""
-                select(letters, letters.getChildAt(0))
-            }
-            load(true)
-        }
-        popular.setOnClickListener { sort(false) }
-        alphabet.setOnClickListener { sort(true) }
+        drawFilters()
 
         load(true)
     }
 
-    private fun select(parent: ViewGroup, chosen: View) {
-        for (i in 0 until parent.childCount) parent.getChildAt(i).isSelected = parent.getChildAt(i) === chosen
+    private fun text(value: String, size: Float) = TextView(this).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
+        setTextColor(Color.BLACK)
+        typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
+        includeFontPadding = false
     }
 
-    private fun pill(parent: ViewGroup, label: String, onClick: () -> Unit): TextView {
-        val view = layoutInflater.inflate(R.layout.tag_pill, parent, false) as TextView
-        view.text = label
-        parent.addView(view)
-        view.setOnClickListener {
-            select(parent, view)
-            onClick()
+    /** A filter button; the chosen one changes colour and sits pressed into its shadow. */
+    private fun choice(label: String, on: Boolean, active: String, idle: String, size: Float, radius: Float,
+                       shadow: Float, click: () -> Unit) = text(label, size).apply {
+        gravity = Gravity.CENTER
+        val depth = if (on) shadow / 2 else shadow
+        background = hardShadow(Color.parseColor(if (on) active else idle), radius, 2f, depth)
+        setPadding(dp(10), 0, dp(12), dp(2))
+        sink()
+        setOnClickListener { click() }
+    }
+
+    private fun drawFilters() {
+        val groups = findViewById<LinearLayout>(R.id.groupRow)
+        groups.removeAllViews()
+        for ((slug, label) in GROUPS) {
+            val name = label.substringBefore("  ") + " (" + label.substringAfter("  ") + ")"
+            groups.addView(choice(name, group == slug, "#FF5CA8", "#FFE966", 10f, 14f, 2f) {
+                group = slug; drawFilters(); load(true)
+            }, LinearLayout.LayoutParams(-2, dp(26)).apply { marginEnd = dp(6) })
         }
-        return view
+        val modes = findViewById<LinearLayout>(R.id.modeRow)
+        modes.removeAllViews()
+        for ((label, byName) in listOf("MOST USED" to false, "A-Z" to true)) {
+            modes.addView(choice(label, az == byName, "#FFE966", "#FFFFFF", 10.5f, 8f, 3f) {
+                az = byName; if (!byName) letter = ""; drawFilters(); load(true)
+            }, LinearLayout.LayoutParams(0, dp(33), 1f).apply { marginEnd = if (byName) 0 else dp(5) })
+        }
+        findViewById<View>(R.id.letterStrip).visibility = if (az) View.VISIBLE else View.GONE
+        val letters = findViewById<LinearLayout>(R.id.letterRow)
+        letters.removeAllViews()
+        for (value in listOf("ALL") + ('A'..'Z').map { it.toString() }) {
+            val chosen = letter == if (value == "ALL") "" else value
+            letters.addView(choice(value, chosen, "#FF5CA8", "#FFFFFF", 10f, 5f, 1.5f) {
+                letter = if (value == "ALL") "" else value; drawFilters(); load(true)
+            }.apply { minWidth = dp(26); setPadding(dp(4), 0, dp(5), dp(1)) },
+                LinearLayout.LayoutParams(-2, dp(26)).apply { marginEnd = dp(4) })
+        }
+    }
+
+    /** The explanation card shown under a tag on long press. */
+    private fun explain(anchor: View, tag: Tag) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = hardShadow(Color.WHITE, 10f, 3f, 4f)
+            setPadding(dp(11), dp(11), dp(15), dp(15))
+        }
+        card.addView(text("#${tag.name}", 12f))
+        card.addView(text(tag.detail.ifBlank { "No explanation for this tag yet." }, 11f).apply {
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(0, dp(6), 0, 0)
+        })
+        if (tag.videos >= 0) card.addView(text("${NumberFormat.getIntegerInstance().format(tag.videos)} videos", 9.5f)
+            .apply { setPadding(0, dp(7), 0, 0) })
+        // A very long explanation scrolls inside the card
+        val scroll = ScrollView(this).apply { addView(card) }
+        PopupWindow(scroll, dp(230), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            showAsDropDown(anchor, 0, dp(4))
+        }
     }
 
     private fun load(reset: Boolean, wait: Long = 0) {
@@ -167,9 +212,6 @@ class TagsActivity : ScaledActivity() {
             offset = 0
             tags.clear()
             adapter.notifyDataSetChanged()
-            val name = GROUPS.first { it.first == group }.second.substringBefore("  ")
-            findViewById<TextView>(R.id.tvSection).text =
-                (if (group.isEmpty()) "All tags" else name) + if (az) " A–Z" else ""
         }
         status("Loading…")
         job = lifecycleScope.launch {
@@ -177,6 +219,7 @@ class TagsActivity : ScaledActivity() {
             try {
                 val page = TagWiki.load(group, query, az, letter, offset)
                 offset += page.received
+                findViewById<TextView>(R.id.tvTotal).text = page.total.toString()
                 val known = tags.map { it.key }.toSet()
                 val fresh = page.tags.filterNot { it.key in known }
                 ended = page.received == 0 || offset >= page.total
