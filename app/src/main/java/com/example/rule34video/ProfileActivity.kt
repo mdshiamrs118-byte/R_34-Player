@@ -7,6 +7,8 @@ import android.widget.ArrayAdapter
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import com.bumptech.glide.load.model.LazyHeaders
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.Glide
@@ -131,16 +133,13 @@ class ProfileActivity : NeoActivity() {
         val place = take("country|city")
         val personal = take("gender|relation|orient")
         val birth = take("birth|dob|_day|_month|_year")
-        val links = take("web|url|site|link|twitter|discord|patreon|tube|insta|social|reddit|telegram")
+        val links = take("custom|web|url|site|link|twitter|discord|patreon|tube|insta|social|reddit|telegram")
 
         if (about.isNotEmpty()) section(null).let { card -> about.forEach { add(card, it) } }
         if (place.isNotEmpty()) pairUp(section(null), place)
-        if (personal.isNotEmpty() || birth.isNotEmpty()) {
-            val card = section(null)
-            personal.forEach { add(card, it) }
-            if (birth.isNotEmpty()) pairUp(card, birth)
-        }
-        if (links.isNotEmpty()) section("Social Media Links (Optional)").let { card -> links.forEach { add(card, it) } }
+        if (personal.isNotEmpty()) section(null).let { card -> personal.forEach { add(card, it) } }
+        if (birth.isNotEmpty()) pairUp(section("Date of Birth"), birth, labels = false)
+        if (links.isNotEmpty()) section("Social Media Links (Optional)").let { card -> links.forEachIndexed { i, it -> add(card, it, false, "Social Link ${i + 1} (https://...)") } }
         if (left.isNotEmpty()) section("More").let { card -> left.forEach { add(card, it) } }
 
         val save = text("SAVE CHANGES", 13f).apply {
@@ -228,28 +227,48 @@ class ProfileActivity : NeoActivity() {
     }
 
     /** Fields side by side, as in .pf-grid-2 and .pf-grid-3. */
-    private fun pairUp(card: LinearLayout, fields: List<Element>) {
+    private fun pairUp(card: LinearLayout, fields: List<Element>, labels: Boolean = true) {
         for (chunk in fields.chunked(if (fields.size == 3) 3 else 2)) {
             val row = LinearLayout(this)
             card.addView(row, LinearLayout.LayoutParams(-1, -2))
             for (field in chunk) {
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
-                add(cell, field)
+                add(cell, field, labels)
             }
         }
     }
 
     // Every field is sent back, so anything left unchanged keeps its value
-    private fun add(parent: LinearLayout, field: Element) {
+    private fun add(parent: LinearLayout, field: Element, labelled: Boolean = true, hint: String? = null) {
         val name = field.attr("name")
-        val label = name.removeSuffix("_id").replace('_', ' ').uppercase()
-        parent.addView(text(label, 10f), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); bottomMargin = dp(4) })
+        val label = when {
+            name.contains("relation", true) -> "RELATIONSHIP"
+            name.contains("orient", true) -> "SEXUAL ORIENTATION"
+            else -> name.removeSuffix("_id").replace('_', ' ').uppercase()
+        }
+        if (labelled) parent.addView(text(label, 10f),
+            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); bottomMargin = dp(4) })
         val view: View
         if (field.tagName() == "select") {
             val options = field.select("option").toList()
             val spinner = Spinner(this)
-            spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options.map { it.text() })
+            // Our own rows, so a drop-down is exactly as tall as a text box
+            spinner.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item,
+                options.map { it.text() }) {
+                private fun row(view: View) = (view as TextView).apply {
+                    textSize = 11.5f
+                    setTextColor(Color.BLACK)
+                    typeface = Typeface.DEFAULT_BOLD
+                    maxLines = 1
+                }
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup) =
+                    row(super.getView(position, convertView, parent)).apply { setPadding(0, 0, 0, 0) }
+                override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup) =
+                    row(super.getDropDownView(position, convertView, parent)).apply {
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                    }
+            }
             spinner.setSelection(options.indexOfFirst { it.hasAttr("selected") }.coerceAtLeast(0))
             values.add(name to { options.getOrNull(spinner.selectedItemPosition)?.attr("value").orEmpty() })
             view = spinner
@@ -262,6 +281,13 @@ class ProfileActivity : NeoActivity() {
                 input.gravity = Gravity.TOP
             } else input.setSingleLine()
             input.setText(if (long) field.wholeText() else field.attr("value"))
+            input.hint = hint ?: when {
+                long -> "Write something about yourself..."
+                name.contains("city", true) -> "Type your city"
+                else -> ""
+            }
+            input.setHintTextColor(Color.parseColor("#777777"))
+            input.includeFontPadding = false
             input.setTextColor(Color.BLACK)
             input.textSize = 11.5f
             input.typeface = Typeface.DEFAULT_BOLD
@@ -269,8 +295,15 @@ class ProfileActivity : NeoActivity() {
             view = input
         }
         view.background = flat(Color.WHITE, 8f, 2.5f)
-        view.setPadding(dp(9), dp(8), dp(9), dp(8))
-        parent.addView(view, LinearLayout.LayoutParams(-1, -2))
+        // One height for every single-line box; About Me is taller
+        val long = field.tagName() == "textarea"
+        val pad = if (long) dp(8) else 0
+        view.setPadding(dp(9), pad, dp(9), pad)
+        val box = FrameLayout(this)
+        box.addView(view, FrameLayout.LayoutParams(-1, if (long) dp(70) else dp(35)))
+        if (view is Spinner) box.addView(ImageView(this).apply { setImageResource(R.drawable.ic_chevron) },
+            FrameLayout.LayoutParams(dp(10), dp(10), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(9) })
+        parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply { if (!labelled) topMargin = dp(8) })
     }
 
     private fun save() {
