@@ -28,6 +28,8 @@ object MenuData {
     var loggedIn = false
     var counts = listOf<Pair<String, String>>()
     var members: Int? = null
+    /** Added to picture addresses; a new value makes them download again. */
+    var stamp = System.currentTimeMillis()
 }
 
 private fun source(url: String) = GlideUrl(url, LazyHeaders.Builder()

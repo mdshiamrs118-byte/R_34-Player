@@ -330,6 +330,8 @@ class ProfileActivity : NeoActivity() {
                 error.startsWith("invalid_size") -> "That picture is the wrong size. Try a larger one."
                 else -> error
             }
+            // The new pictures have the old addresses, so ask for them again
+            if (error == null) MenuData.stamp = System.currentTimeMillis()
             Toast.makeText(this@ProfileActivity, message, Toast.LENGTH_LONG).show()
         }
     }

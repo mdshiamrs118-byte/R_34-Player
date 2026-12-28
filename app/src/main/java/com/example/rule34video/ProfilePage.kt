@@ -79,11 +79,16 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
                     name = "Not logged in"; sub = "Tap to log in"; publicUrl = ""; counts = emptyList()
                     avatar = ""; cover = ""; subscribers = ""
                 } else {
+                    // A different account never keeps the last one's pictures
+                    if (publicUrl != "${Http.SITE}members/$id/") {
+                        avatar = ""; cover = ""; MenuData.members = null
+                        MenuData.stamp = System.currentTimeMillis()
+                    }
                     publicUrl = "${Http.SITE}members/$id/"
                     val html = repository.html(publicUrl)
                     val member = MemberParser.profile(html, id.toLong())
                     name = member.name
-                    avatar = member.avatar; cover = member.cover; subscribers = member.stats
+                    avatar = fresh(member.avatar); cover = fresh(member.cover); subscribers = member.stats
                     sub = "View public profile"
                     counts = MemberParser.counts(html).filterKeys { it.isNotEmpty() && it != "Overview" }
                         .map { it.key to it.value.ifEmpty { "0" } }
@@ -112,6 +117,9 @@ class ProfilePage(private val activity: MainActivity, private val back: () -> Un
 
     private fun source(url: String) = GlideUrl(url, LazyHeaders.Builder()
         .addHeader("Referer", Http.SITE).addHeader("User-Agent", Http.USER_AGENT).build())
+
+    private fun fresh(url: String) =
+        if (url.isEmpty()) "" else url + (if ('?' in url) "&" else "?") + "v=" + MenuData.stamp
 
     private fun render() {
         box.removeAllViews()
